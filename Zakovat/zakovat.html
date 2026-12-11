@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="ru" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zakovat Quiz Arena — Ocean Edition</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 20%, #082848 0%, #03152b 50%, #010a16 100%);
+      color: #f0f9ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    /* Ocean Glassmorphism */
+    .ocean-glass {
+      background: rgba(3, 21, 43, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+    .ocean-subpanel {
+      background: rgba(2, 12, 27, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+    }
+    /* 3D Flip Card */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .flipped {
+      transform: rotateY(180deg);
+    }
+    /* Custom Scrollbar for Ocean Theme */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #020c1b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #0ea5e9;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38bdf8;
+    }
+    /* Animated Light Rays / Waves Canvas Container */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-full relative">
+
+  <!-- Top Navigation / Status Header -->
+  <header class="sticky top-0 z-30 bg-[#020c1b]/85 backdrop-blur-md border-b border-sky-400/20 shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Title & Stage / Turn Info -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-teal-500 text-slate-950 flex items-center justify-center font-extrabold text-xl shadow-[0_0_18px_rgba(56,189,248,0.45)]">
+          Z
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight flex items-center gap-2">
+            <span>Zakovat Quiz Arena</span>
+            <span class="hidden sm:inline-block text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30">Ocean Edition</span>
+          </h1>
+          <p class="text-xs text-sky-200/80 font-medium flex flex-wrap items-center gap-1.5">
+            <span id="header-stage-name" class="text-amber-300 font-bold">Этап 1</span>
+            <span>•</span>
+            <span>Ход <span id="header-round" class="text-white font-bold">1</span><span id="header-max-turns" class="text-sky-300/70"> / 6</span></span>
+            <span>•</span>
+            <span id="header-stage-label" class="text-teal-300 font-semibold">Шаг 1: Дартс</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Stage Controls, Standings Table, Audio Toggle, Settings & Reset -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- View Full Stage Table Button -->
+        <button id="btn-open-scoreboard" title="Таблица очков по этапам" class="px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/35 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <span>🏆</span>
+          <span>Таблица</span>
+        </button>
+
+        <!-- Finish Current Stage Button -->
+        <button id="btn-finish-stage" title="Завершить текущий этап и подвести итоги" class="px-3 py-2 bg-teal-500/20 hover:bg-teal-500/30 text-teal-200 border border-teal-400/40 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <span>🏁</span>
+          <span>Завершить этап</span>
+        </button>
+
+        <!-- Sound Toggle Button -->
+        <button id="btn-toggle-sound" title="Включить/выключить звук" class="p-2.5 bg-sky-950/70 hover:bg-sky-900/80 text-sky-200 border border-sky-400/25 rounded-xl transition cursor-pointer">
+          <svg id="icon-sound-on" class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+          </svg>
+          <svg id="icon-sound-off" class="hidden w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l-2-2m-2 2l-2-2m2 2l2 2"></path>
+          </svg>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btn-open-settings" class="px-3 py-2 bg-sky-950/70 hover:bg-sky-900/80 text-sky-100 border border-sky-400/30 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          </svg>
+          <span>Настройки</span>
+        </button>
+
+        <!-- Reset Game Button -->
+        <button id="btn-reset-game" class="px-3 py-2 bg-rose-950/50 hover:bg-rose-900/70 text-rose-200 border border-rose-400/30 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
+          Сброс
+        </button>
+      </div>
+    </div>
+
+    <!-- Step Progress Indicator Bar -->
+    <div class="bg-[#031326]/90 border-t border-sky-400/15">
+      <div class="max-w-4xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="grid grid-cols-3 gap-2 flex-1 min-w-[260px] text-center text-xs sm:text-sm font-semibold">
+          <div id="step-pill-1" class="py-1.5 px-2 rounded-lg bg-gradient-to-r from-sky-500 to-teal-500 text-slate-950 shadow-sm transition">
+            1. Дартс (Ставка)
+          </div>
+          <div id="step-pill-2" class="py-1.5 px-2 rounded-lg bg-sky-950/60 text-sky-300/60 border border-sky-400/15 transition">
+            2. Колесо тем
+          </div>
+          <div id="step-pill-3" class="py-1.5 px-2 rounded-lg bg-sky-950/60 text-sky-300/60 border border-sky-400/15 transition">
+            3. Флеш-карта
+          </div>
+        </div>
+        <div id="stage-multiplier-badge" class="px-3 py-1 rounded-lg bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-extrabold">
+          Множитель этапа: 1×
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 py-5 sm:py-7 pb-24 space-y-5">
+
+    <!-- ========================================== -->
+    <!-- MULTI-TEAM SCOREBOARD & TURN CONTROL STRIP -->
+    <!-- ========================================== -->
+    <section class="ocean-glass rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-teal-300">👥 Команды и Счёт</span>
+          <span id="stage-progress-pill" class="px-2.5 py-0.5 rounded-full bg-sky-950/90 border border-sky-400/30 text-[11px] font-bold text-sky-200">
+            Этап 1 • Ход 1 из 6
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-quick-add-team" class="px-3 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 rounded-xl text-xs font-bold transition cursor-pointer">
+            + Добавить команду
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Teams Grid -->
+      <div id="teams-board-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Rendered dynamically by renderTeamsBoard() -->
+      </div>
+      <p class="text-[11px] text-sky-300/60 mt-2.5">
+        Нажмите на карточку команды, чтобы выбрать, чья сейчас очередь играть • Нажмите <span class="text-sky-200 font-semibold">✏️</span> для переименования или <span class="text-sky-200 font-semibold">+/-</span> для ручной корректировки очков.
+      </p>
+    </section>
+
+    <!-- Toast / Inline Notification Banner -->
+    <div id="toast-banner" class="hidden p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between backdrop-blur-md transition">
+      <span id="toast-message"></span>
+      <button onclick="hideToast()" class="ml-3 text-xs underline opacity-80 hover:opacity-100 cursor-pointer">Закрыть</button>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- STAGE 1: 20-SECTOR REGULATION DARTS        -->
+    <!-- ========================================== -->
+    <section id="stage-darts" class="ocean-glass rounded-2xl p-5 sm:p-8">
+      <div class="text-center mb-4">
+        <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1 bg-sky-500/15 text-sky-300 border border-sky-400/30 text-xs font-bold uppercase tracking-wider rounded-full mb-2">
+          <span>Шаг 1 из 3</span>
+          <span>•</span>
+          <span>Играет: <strong id="darts-active-team-badge" class="text-teal-300">Команда 1</strong></span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Секторный Дартс (20 секторов)</h2>
+        <p class="text-sm text-sky-200/80 mt-1 max-w-xl mx-auto">
+          Попадите в <span class="text-teal-300 font-semibold">Утроение (3×)</span>, <span class="text-sky-300 font-semibold">Удвоение (2×)</span> или <span class="text-rose-400 font-semibold">Яблочко (Bullseye)</span>! Нажмите на мишень, <kbd class="px-1.5 py-0.5 text-xs bg-sky-950 border border-sky-400/30 rounded">Пробел</kbd> или кнопку ниже.
+        </p>
+      </div>
+
+      <!-- Live Sector Multiplier & Bull Legend -->
+      <div id="darts-legend" class="flex flex-wrap justify-center gap-2 mb-5 text-xs font-semibold">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Dartboard Canvas -->
+      <div class="canvas-container ocean-subpanel rounded-2xl p-2.5 shadow-[0_0_35px_rgba(2,12,27,0.85)]">
+        <canvas id="darts-canvas"></canvas>
+      </div>
+
+      <!-- Darts Result & Action Controls -->
+      <div class="mt-6 text-center space-y-4">
+        <div id="darts-status-box" class="min-h-[3.75rem] flex flex-col items-center justify-center ocean-subpanel rounded-xl p-3.5">
+          <p id="darts-result-text" class="text-sm sm:text-base font-medium text-sky-100">
+            Прицел активен — нажмите на мишень или кнопку <span class="font-bold text-teal-300">Бросить дротик</span>!
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button id="btn-throw-dart" class="px-7 py-3.5 bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 active:scale-[0.99] text-slate-950 font-extrabold rounded-xl shadow-[0_0_24px_rgba(45,212,191,0.35)] transition cursor-pointer">
+            🎯 Бросить дротик
+          </button>
+          <button id="btn-rethrow-miss" class="hidden px-6 py-3.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 font-bold rounded-xl transition cursor-pointer">
+            ↺ Перебросить промах
+          </button>
+          <button id="btn-to-wheel" class="hidden px-7 py-3.5 bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold rounded-xl shadow-[0_0_24px_rgba(52,211,153,0.35)] transition cursor-pointer">
+            Далее: Крутить колесо тем →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- STAGE 2: WHEEL OF FORTUNE                  -->
+    <!-- ========================================== -->
+    <section id="stage-wheel" class="hidden ocean-glass rounded-2xl p-5 sm:p-8">
+      <div class="text-center mb-5">
+        <div class="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1 bg-amber-400/15 text-amber-300 border border-amber-400/35 text-xs font-bold uppercase tracking-wider rounded-full mb-2">
+          <span>Команда: <strong id="wheel-active-team-badge" class="text-teal-300">Команда 1</strong></span>
+          <span>•</span>
+          <span>Ставка: <strong id="wheel-stake-badge" class="text-amber-200">0</strong> очков</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Колесо Фортуны Заковата</h2>
+        <p class="text-sm text-sky-200/80 mt-1">Крутите колесо, чтобы определить тему вопроса для команды.</p>
+      </div>
+
+      <!-- Wheel Canvas -->
+      <div class="canvas-container ocean-subpanel rounded-2xl p-2.5 shadow-[0_0_35px_rgba(2,12,27,0.85)]">
+        <canvas id="wheel-canvas"></canvas>
+      </div>
+
+      <!-- Wheel Result & Action Controls -->
+      <div class="mt-6 text-center space-y-4">
+        <div class="min-h-[3.75rem] flex flex-col items-center justify-center ocean-subpanel rounded-xl p-3.5">
+          <p id="wheel-result-text" class="text-sm sm:text-base font-medium text-sky-100">
+            Готово к запуску! Нажмите <span class="font-bold text-teal-300">Крутить колесо</span> ниже.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button id="btn-spin-wheel" class="px-7 py-3.5 bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 disabled:opacity-50 text-slate-950 font-extrabold rounded-xl shadow-[0_0_24px_rgba(56,189,248,0.35)] transition cursor-pointer">
+            🎡 Крутить колесо
+          </button>
+          <button id="btn-to-flashcard" class="hidden px-7 py-3.5 bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold rounded-xl shadow-[0_0_24px_rgba(52,211,153,0.35)] transition cursor-pointer">
+            Далее: Открыть вопрос →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- STAGE 3: FLASH CARD QUESTION               -->
+    <!-- ========================================== -->
+    <section id="stage-flashcard" class="hidden ocean-glass rounded-2xl p-5 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-sky-400/20">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-300">
+            <span>Тема вопроса</span>
+            <span>•</span>
+            <span id="fc-active-team-label" class="text-sky-200">Отвечает: Команда 1</span>
+          </div>
+          <h2 id="fc-theme-title" class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Название темы</h2>
+        </div>
+        <div class="bg-amber-400/15 border border-amber-400/40 text-amber-300 px-4 py-2 rounded-xl text-sm font-extrabold shadow-[0_0_15px_rgba(251,191,36,0.15)]">
+          На кону: +<span id="fc-points-stake">300</span> очков
+        </div>
+      </div>
+
+      <!-- 3D Flip Flash Card -->
+      <div class="perspective-1000 w-full max-w-2xl mx-auto">
+        <div id="flashcard-inner" class="relative w-full min-h-[280px] sm:min-h-[310px] transform-style-3d">
+          
+          <!-- Front Face (Question) -->
+          <div class="absolute inset-0 backface-hidden bg-gradient-to-br from-[#072647] to-[#03152b] border-2 border-sky-400/35 rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-[0_10px_30px_rgba(2,12,27,0.75)]">
+            <div class="flex items-center justify-between text-xs font-bold text-sky-300/80 uppercase tracking-wider">
+              <span class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+                Вопрос Заковат
+              </span>
+              <span id="fc-q-counter" class="px-2.5 py-0.5 rounded-full bg-sky-950 border border-sky-400/25">Карточка #1</span>
+            </div>
+            <div class="my-auto py-4 text-center">
+              <p id="fc-question-text" class="text-lg sm:text-xl font-bold text-white leading-relaxed">
+                Текст вопроса загружается...
+              </p>
+            </div>
+            <div class="text-center text-xs text-sky-300/60">
+              Обсудите в команде (1 минута), затем переверните карточку
+            </div>
+          </div>
+
+          <!-- Back Face (Answer) -->
+          <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-[#063940] to-[#041f2e] border-2 border-teal-400/50 rounded-2xl p-6 sm:p-8 flex flex-col justify-between shadow-[0_10px_30px_rgba(45,212,191,0.2)]">
+            <div class="flex items-center justify-between text-xs font-bold text-teal-300 uppercase tracking-wider">
+              <span>Правильный ответ</span>
+              <span>Zakovat Arena</span>
+            </div>
+            <div class="my-auto py-4 text-center">
+              <p id="fc-answer-text" class="text-xl sm:text-2xl font-extrabold text-teal-100 leading-relaxed">
+                Текст ответа загружается...
+              </p>
+            </div>
+            <div class="text-center text-xs text-teal-300/80 font-medium">
+              Начислите очки, если команда дала верный ответ
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Flash Card Controls -->
+      <div class="mt-6 flex flex-col items-center gap-4">
+        <!-- Flip Button -->
+        <button id="btn-flip-card" class="px-7 py-3.5 bg-sky-900/80 hover:bg-sky-800 text-white border border-sky-400/35 font-bold rounded-xl shadow-md transition cursor-pointer">
+          🔄 Перевернуть / Показать ответ
+        </button>
+
+        <!-- Self-Grading Buttons (Shown after flipping) -->
+        <div id="fc-grading-controls" class="hidden w-full max-w-md grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-answer-correct" class="py-3.5 px-4 bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-extrabold rounded-xl shadow-md transition cursor-pointer">
+            ✓ Верно (+<span id="btn-correct-pts">300</span>)
+          </button>
+          <button id="btn-answer-incorrect" class="py-3.5 px-4 bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 font-bold rounded-xl transition cursor-pointer">
+            ✕ Неверно (0 очков)
+          </button>
+        </div>
+
+        <!-- Round Outcome & Next Turn / Finish Stage Buttons -->
+        <div id="fc-round-complete" class="hidden text-center space-y-3 w-full max-w-md">
+          <div id="fc-outcome-banner" class="p-3.5 rounded-xl text-sm font-bold border"></div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button id="btn-next-round" class="flex-1 py-3.5 px-5 bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 font-extrabold rounded-xl shadow-[0_0_24px_rgba(56,189,248,0.3)] transition cursor-pointer">
+              Следующий ход →
+            </button>
+            <button id="btn-complete-stage-now" class="py-3.5 px-4 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-extrabold rounded-xl transition cursor-pointer">
+              🏁 Итоги этапа
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- STAGE SUMMARY MODAL (ИТОГИ ЭТАПА)          -->
+  <!-- ========================================== -->
+  <div id="stage-summary-modal" class="hidden fixed inset-0 z-50 bg-[#010813]/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#041a33] border border-teal-400/40 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden text-sky-50">
+      <div class="px-6 py-4 bg-gradient-to-r from-[#03152b] to-[#06294a] border-b border-sky-400/25 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-widest text-teal-300">Промежуточный или финальный протокол</span>
+          <h3 id="summary-modal-title" class="text-xl font-extrabold text-white mt-0.5">Итоги: Этап 1</h3>
+        </div>
+        <button id="btn-close-summary-x" class="p-2 text-sky-300/70 hover:text-white rounded-xl hover:bg-sky-900/60 transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <p id="summary-modal-subtitle" class="text-sm text-sky-200/80">
+          Результаты команд за текущий этап и общий накопительный зачёт по всем этапам Заковата:
+        </p>
+
+        <!-- Stage & Cumulative Standings Table -->
+        <div class="overflow-x-auto rounded-xl border border-sky-400/25">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#021022] text-xs uppercase tracking-wider text-sky-300 border-b border-sky-400/20">
+                <th class="py-3 px-4">Место</th>
+                <th class="py-3 px-4">Команда</th>
+                <th class="py-3 px-4 text-right">За этот этап</th>
+                <th class="py-3 px-4 text-right text-amber-300">Общий счёт</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body" class="divide-y divide-sky-400/15 text-sm">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Next Stage Configuration Box -->
+        <div class="ocean-subpanel p-4 rounded-xl space-y-3">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-teal-300">Настройка следующего этапа</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-sky-200 mb-1">Название следующего этапа</label>
+              <input type="text" id="input-next-stage-name" value="Этап 2" class="w-full px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-sky-200 mb-1">Множитель очков в новом этапе</label>
+              <select id="select-next-stage-mult" class="w-full px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+                <option value="1">1× (Обычные очки)</option>
+                <option value="1.5">1.5× (Полуфинал / Усложнённый)</option>
+                <option value="2">2× (Двойные очки / Финал)</option>
+                <option value="3">3× (Супер-блиц / Ва-банк)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-[#021124] border-t border-sky-400/20 flex flex-wrap items-center justify-between gap-3">
+        <button id="btn-continue-current-stage" class="px-4 py-2.5 bg-sky-950 hover:bg-sky-900 text-sky-200 border border-sky-400/30 text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer">
+          ← Продолжить текущий этап
+        </button>
+        <button id="btn-start-next-stage" class="px-6 py-2.5 bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 text-xs sm:text-sm font-extrabold rounded-xl shadow-lg transition cursor-pointer">
+          🚀 Перейти к следующему этапу →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- FULL MULTI-STAGE SCOREBOARD TABLE MODAL    -->
+  <!-- ========================================== -->
+  <div id="scoreboard-modal" class="hidden fixed inset-0 z-50 bg-[#010813]/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#041a33] border border-amber-400/35 rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden text-sky-50">
+      <div class="px-6 py-4 bg-[#021124] border-b border-sky-400/20 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <span>🏆</span>
+            <span>Турнирная таблица по всем этапам</span>
+          </h3>
+          <p class="text-xs text-sky-300/75">Детализация очков каждой команды по завершённым и текущему этапам</p>
+        </div>
+        <button id="btn-close-scoreboard" class="p-2 text-sky-300/70 hover:text-white rounded-xl hover:bg-sky-900/60 transition cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-6 overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead id="full-scoreboard-head">
+            <!-- Populated dynamically -->
+          </thead>
+          <tbody id="full-scoreboard-body" class="divide-y divide-sky-400/15 text-sm">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="px-6 py-3.5 bg-[#021124] border-t border-sky-400/20 flex justify-end">
+        <button id="btn-done-scoreboard" class="px-6 py-2 bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-extrabold rounded-xl transition cursor-pointer">
+          Закрыть
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SETTINGS & CUSTOMIZATION MODAL             -->
+  <!-- ========================================== -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-[#010813]/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#041a33] border border-sky-400/30 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden text-sky-50">
+      
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-sky-400/20 flex items-center justify-between bg-[#021124]">
+        <div>
+          <h3 class="text-lg font-extrabold text-white">Настройки Арены Заковат</h3>
+          <p class="text-xs text-sky-300/70">Управление командами, этапами, секторами дартса, темами и вопросами.</p>
+        </div>
+        <button id="btn-close-settings" class="p-2 text-sky-300/70 hover:text-white rounded-xl hover:bg-sky-900/60 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="flex border-b border-sky-400/20 bg-[#03152b] px-6 gap-6 overflow-x-auto">
+        <button id="tab-btn-teams" class="py-3 text-sm font-bold border-b-2 border-teal-400 text-teal-300 whitespace-nowrap cursor-pointer">
+          👥 Команды и Этапы
+        </button>
+        <button id="tab-btn-darts" class="py-3 text-sm font-bold border-b-2 border-transparent text-sky-300/60 hover:text-sky-100 whitespace-nowrap cursor-pointer">
+          🎯 Дартс (20 секторов)
+        </button>
+        <button id="tab-btn-themes" class="py-3 text-sm font-bold border-b-2 border-transparent text-sky-300/60 hover:text-sky-100 whitespace-nowrap cursor-pointer">
+          🎡 Темы и Вопросы
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-6 overflow-y-auto flex-1 space-y-6">
+
+        <!-- TAB 0: TEAMS & STAGES SETTINGS -->
+        <div id="tab-panel-teams" class="space-y-5">
+          <!-- Stage Rules Configuration -->
+          <div class="ocean-subpanel p-4 rounded-xl space-y-3">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-teal-300">Параметры текущего этапа и очереди</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-sky-200 mb-1">Название текущего этапа</label>
+                <input type="text" id="input-settings-stage-name" class="w-full px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sky-200 mb-1">Ходов на этап (авто-итоги)</label>
+                <input type="number" id="input-settings-turns-per-stage" min="1" max="100" class="w-full px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sky-200 mb-1">Множитель текущего этапа</label>
+                <select id="select-settings-stage-mult" class="w-full px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+                  <option value="1">1× (Стандарт)</option>
+                  <option value="1.5">1.5× (Усиленный)</option>
+                  <option value="2">2× (Двойные очки)</option>
+                  <option value="3">3× (Финал 3×)</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <label for="check-auto-rotate-team" class="text-xs font-semibold text-sky-200">Автоматически передавать ход следующей команде после вопроса</label>
+              <input type="checkbox" id="check-auto-rotate-team" class="w-4 h-4 accent-teal-400 rounded cursor-pointer">
+            </div>
+          </div>
+
+          <!-- Add New Team -->
+          <div class="ocean-subpanel p-4 rounded-xl space-y-2.5">
+            <label class="block text-xs font-extrabold uppercase tracking-wider text-teal-300">Добавить новую команду</label>
+            <div class="flex gap-2">
+              <input type="text" id="input-settings-new-team" placeholder="Название команды (например, Знатоки Ташкента)..." class="flex-1 px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm text-white placeholder-sky-400/40 focus:outline-none focus:border-teal-400">
+              <button id="btn-settings-add-team" class="px-4 py-2 bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 text-sm font-extrabold rounded-xl transition cursor-pointer">
+                + Добавить
+              </button>
+            </div>
+          </div>
+
+          <!-- Teams List (Rename, Edit Stage Score, Edit Total Score, Delete) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Список команд и редактирование счёта</span>
+              <span class="text-[11px] text-sky-300/60">Изменения применяются сразу</span>
+            </div>
+            <div id="settings-teams-list" class="space-y-2.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+        
+        <!-- TAB 1: 20-SECTOR DARTS SETTINGS -->
+        <div id="tab-panel-darts" class="hidden space-y-5">
+          
+          <!-- Scale Presets & Gameplay Options -->
+          <div class="ocean-subpanel p-4 rounded-xl space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-teal-300">Быстрые пресеты очков</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-preset-zakovat" class="px-3 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 rounded-lg text-xs font-bold transition cursor-pointer">
+                  Шкала Заковат (10× • Макс 600)
+                </button>
+                <button type="button" id="btn-preset-classic" class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 rounded-lg text-xs font-bold transition cursor-pointer">
+                  Классический дартс (1× • Макс 60)
+                </button>
+              </div>
+            </div>
+
+            <!-- Bullseye, Multipliers, Crosshair Speed & Miss Rule -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div class="bg-[#020e1d] p-3 rounded-xl border border-rose-500/30">
+                <label class="block text-[11px] font-bold text-rose-300 mb-1">Яблочко (Красный)</label>
+                <input type="number" id="input-inner-bull" min="1" class="w-full px-2.5 py-1.5 bg-[#061d38] border border-sky-400/30 rounded-lg text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+              </div>
+              <div class="bg-[#020e1d] p-3 rounded-xl border border-emerald-500/30">
+                <label class="block text-[11px] font-bold text-emerald-300 mb-1">Внеш. центр (Зелёный)</label>
+                <input type="number" id="input-outer-bull" min="1" class="w-full px-2.5 py-1.5 bg-[#061d38] border border-sky-400/30 rounded-lg text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+              </div>
+              <div class="bg-[#020e1d] p-3 rounded-xl border border-sky-400/25">
+                <label class="block text-[11px] font-bold text-sky-300 mb-1">Удвоение (×)</label>
+                <input type="number" id="input-double-mult" min="1" max="10" step="1" class="w-full px-2.5 py-1.5 bg-[#061d38] border border-sky-400/30 rounded-lg text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+              </div>
+              <div class="bg-[#020e1d] p-3 rounded-xl border border-sky-400/25">
+                <label class="block text-[11px] font-bold text-sky-300 mb-1">Утроение (×)</label>
+                <input type="number" id="input-treble-mult" min="1" max="10" step="1" class="w-full px-2.5 py-1.5 bg-[#061d38] border border-sky-400/30 rounded-lg text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="bg-[#020e1d] p-3 rounded-xl border border-sky-400/20 flex items-center justify-between">
+                <label for="select-crosshair-speed" class="text-xs font-semibold text-sky-200">Скорость прицела</label>
+                <select id="select-crosshair-speed" class="px-2.5 py-1 bg-[#061d38] border border-sky-400/30 rounded-lg text-xs font-bold text-white focus:outline-none">
+                  <option value="slow">Медленно</option>
+                  <option value="normal">Нормально</option>
+                  <option value="fast">Быстро (Профи)</option>
+                </select>
+              </div>
+              <div class="bg-[#020e1d] p-3 rounded-xl border border-sky-400/20 flex items-center justify-between">
+                <label for="check-allow-rethrow" class="text-xs font-semibold text-sky-200">Разрешить переброс при промахе</label>
+                <input type="checkbox" id="check-allow-rethrow" class="w-4 h-4 accent-teal-400 rounded cursor-pointer">
+              </div>
+            </div>
+          </div>
+
+          <!-- All 20 Sector Base Values Grid (Clockwise from 12 o'clock) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold uppercase tracking-wider text-sky-300">
+                Базовые очки 20 секторов (по часовой стрелке с 12 часов)
+              </label>
+              <span class="text-[11px] text-sky-300/60">Обычный = 1× • Удвоение = 2× • Утроение = 3×</span>
+            </div>
+            <div id="settings-sectors-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+              <!-- 20 sector inputs generated via JS -->
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <button id="btn-save-darts" class="px-5 py-2.5 bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 text-sm font-extrabold rounded-xl shadow-md transition cursor-pointer">
+              Сохранить настройки дартса
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: THEMES & FLASH CARD QUESTIONS -->
+        <div id="tab-panel-themes" class="hidden space-y-6">
+          
+          <!-- Add New Theme Form -->
+          <div class="ocean-subpanel p-4 rounded-xl space-y-2.5">
+            <label class="block text-xs font-bold uppercase tracking-wider text-teal-300">Добавить новую тему для колеса</label>
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input type="text" id="input-new-theme" placeholder="Например: История Узбекистана, Космос, Логика..." class="flex-1 px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm text-white placeholder-sky-400/40 focus:outline-none focus:border-teal-400">
+              <input type="color" id="input-new-theme-color" value="#0ea5e9" title="Цвет сектора" class="w-11 h-9 p-1 bg-[#020e1d] border border-sky-400/30 rounded-xl cursor-pointer">
+              <button id="btn-add-theme" class="px-4 py-2 bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 text-sm font-extrabold rounded-xl transition cursor-pointer">
+                + Добавить тему
+              </button>
+            </div>
+          </div>
+
+          <!-- Manage Existing Themes -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">
+              Темы колеса (нажмите на тему, чтобы редактировать вопросы)
+            </label>
+            <div id="settings-theme-list" class="flex flex-wrap gap-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Selected Theme's Question & Color Editor -->
+          <div id="settings-questions-editor" class="border-t border-sky-400/20 pt-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <input type="color" id="editor-theme-color" title="Изменить цвет темы" class="w-8 h-8 p-0.5 bg-[#020e1d] border border-sky-400/30 rounded-lg cursor-pointer">
+                <h4 class="text-base font-extrabold text-white">
+                  Вопросы темы: <span id="editor-selected-theme-name" class="text-teal-300">Тема</span>
+                </h4>
+              </div>
+              <span id="editor-question-count" class="text-xs font-semibold text-sky-300/70">0 вопросов</span>
+            </div>
+
+            <!-- Add / Edit Question Form -->
+            <div class="ocean-subpanel p-4 rounded-xl space-y-3">
+              <input type="hidden" id="editing-question-id" value="">
+              <div>
+                <label class="block text-xs font-semibold text-sky-200 mb-1">Текст вопроса</label>
+                <textarea id="input-new-question" rows="2" placeholder="Введите интеллектуальный вопрос в стиле Заковат..." class="w-full px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm text-white placeholder-sky-400/40 focus:outline-none focus:border-teal-400"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sky-200 mb-1">Правильный ответ</label>
+                <input type="text" id="input-new-answer" placeholder="Введите ответ..." class="w-full px-3 py-2 bg-[#020e1d] border border-sky-400/30 rounded-xl text-sm text-white placeholder-sky-400/40 focus:outline-none focus:border-teal-400">
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-add-question" class="px-4 py-2 bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-sm font-extrabold rounded-xl transition cursor-pointer">
+                  + Сохранить вопрос
+                </button>
+                <button id="btn-cancel-edit-question" class="hidden px-3 py-2 bg-sky-900/60 hover:bg-sky-800 text-sky-200 text-xs font-semibold rounded-xl transition cursor-pointer">
+                  Отмена
+                </button>
+              </div>
+            </div>
+
+            <!-- Existing Questions List -->
+            <div id="settings-question-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-3.5 border-t border-sky-400/20 bg-[#021124] flex flex-wrap items-center justify-between gap-3">
+        <button id="btn-reset-defaults" class="px-3.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-950/60 border border-rose-400/30 rounded-xl transition cursor-pointer">
+          Сбросить всё по умолчанию
+        </button>
+        <button id="btn-done-settings" class="px-6 py-2 bg-sky-500 hover:bg-sky-400 text-slate-950 text-sm font-extrabold rounded-xl transition cursor-pointer">
+          Готово
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (Replaces native confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-[#010813]/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-[#041a33] border border-sky-400/30 rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4 text-sky-50">
+      <h4 id="confirm-title" class="text-lg font-extrabold text-white">Подтвердите действие</h4>
+      <p id="confirm-message" class="text-sm text-sky-200/80">Вы уверены?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-confirm-cancel" class="px-4 py-2 bg-sky-950 hover:bg-sky-900 text-sky-200 border border-sky-400/25 text-sm font-semibold rounded-xl cursor-pointer">
+          Отмена
+        </button>
+        <button id="btn-confirm-ok" class="px-4 py-2 bg-rose-500 hover:bg-rose-400 text-slate-950 text-sm font-extrabold rounded-xl cursor-pointer">
+          Подтвердить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * ZAKOVAT QUIZ ARENA — MULTI-TEAM & MULTI-STAGE (ЭТАПЫ) STATE & LOGIC
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'zakovat_ocean_multiteam_v3';
+
+    // Standard Clockwise Dartboard Sequence starting at 12 o'clock (20)
+    const STANDARD_SECTOR_NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+    const TEAM_COLORS = [
+      '#38bdf8', // Sky Cyan
+      '#2dd4bf', // Ocean Teal
+      '#fbbf24', // Golden Amber
+      '#f472b6', // Coral Pink
+      '#a78bfa', // Bioluminescent Violet
+      '#34d399'  // Seafoam Emerald
+    ];
+
+    const DEFAULT_CONFIG = {
+      dartSectors: STANDARD_SECTOR_NUMBERS.map((n) => n * 10),
+      innerBullScore: 500,
+      outerBullScore: 250,
+      doubleMultiplier: 2,
+      trebleMultiplier: 3,
+      crosshairSpeed: 'normal',
+      allowRethrowOnMiss: true,
+      soundEnabled: true,
+      autoRotateTeam: true,
+      turnsPerStage: 6,
+      themes: [
+        {
+          id: 'theme-history',
+          name: 'История и Цивилизации',
+          color: '#0284c7',
+          questions: [
+            {
+              id: 'hist-1',
+              q: 'В 1420-х годах Мирзо Улугбек построил в Самарканде одну из величайших обсерваторий средневековья. Без телескопа он вычислил длину звёздного года с точностью до скольких минут от современных данных?',
+              a: 'Менее 1 минуты (около 58 секунд)'
+            },
+            {
+              id: 'hist-2',
+              q: 'Какая знаменитая библиотека древности в Египте была крупнейшим научным и культурным центром античного мира?',
+              a: 'Александрийская библиотека'
+            },
+            {
+              id: 'hist-3',
+              q: 'Кто написал монументальную поэму «Хамса» («Пятерица») на староузбекском (чагатайском) языке в XV веке?',
+              a: 'Алишер Навои'
+            },
+            {
+              id: 'hist-4',
+              q: 'Как назывался морской торговый путь, соединявший Восточную Азию со Средиземноморьем через Индийский океан?',
+              a: 'Морской Шёлковый путь (Путь пряностей)'
+            }
+          ]
+        },
+        {
+          id: 'theme-science',
+          name: 'Наука и Космос',
+          color: '#0d9488',
+          questions: [
+            {
+              id: 'sci-1',
+              q: 'Хотя Меркурий ближе всех к Солнцу, самой горячей планетой Солнечной системы является другая планета из-за плотного парникового эффекта. Назовите её.',
+              a: 'Венера'
+            },
+            {
+              id: 'sci-2',
+              q: 'В 1928 году Александр Флеминг заметил, что плесень подавляет рост бактерий. Какой первый в мире антибиотик был открыт благодаря этому наблюдению?',
+              a: 'Пенициллин'
+            },
+            {
+              id: 'sci-3',
+              q: 'Какое физическое явление объясняет изменение частоты и высоты звука сирены при приближении и удалении автомобиля?',
+              a: 'Эффект Доплера'
+            },
+            {
+              id: 'sci-4',
+              q: 'Какой химический элемент, названный в честь греческого бога Солнца, впервые обнаружили в солнечном спектре раньше, чем на Земле?',
+              a: 'Гелий'
+            }
+          ]
+        },
+        {
+          id: 'theme-geo',
+          name: 'География и Океаны',
+          color: '#0891b2',
+          questions: [
+            {
+              id: 'geo-1',
+              q: 'Узбекистан — одна из двух стран в мире, не имеющих выхода к морю и окружённых только странами, также не имеющими выхода к морю. Назовите вторую такую страну.',
+              a: 'Лихтенштейн'
+            },
+            {
+              id: 'geo-2',
+              q: 'Как называется самый глубокий океанический жёлоб на Земле, расположенный в западной части Тихого океана (глубина около 11 000 метров)?',
+              a: 'Марианская впадина (Бездна Челленджера)'
+            },
+            {
+              id: 'geo-3',
+              q: 'Какой пролив разделяет Азию и Северную Америку в их самой близкой точке, соединяя Северный Ледовитый океан с Беринговым морем?',
+              a: 'Берингов пролив'
+            },
+            {
+              id: 'geo-4',
+              q: 'У какой африканской страны официально сразу три столицы: Претория, Кейптаун и Блумфонтейн?',
+              a: 'Южно-Африканская Республика (ЮАР)'
+            }
+          ]
+        },
+        {
+          id: 'theme-lit',
+          name: 'Литература и Искусство',
+          color: '#4f46e5',
+          questions: [
+            {
+              id: 'lit-1',
+              q: 'Как называлась фантастическая подводная лодка капитана Немо в романе Жюля Верна «Двадцать тысяч лье под водой»?',
+              a: '«Наутилус»'
+            },
+            {
+              id: 'lit-2',
+              q: 'Как в романе-антиутопии Джорджа Оруэлла «1984» называется искусственный язык, созданный для ограничения свободы мысли?',
+              a: 'Новояз (Newspeak)'
+            },
+            {
+              id: 'lit-3',
+              q: 'Как называется знаменитая гравюра японского художника Кацусики Хокусая, изображающая огромную волну на фоне горы Фудзи?',
+              a: '«Большая волна в Канагаве»'
+            },
+            {
+              id: 'lit-4',
+              q: 'С какой гигантской рыбой сражается старый кубинский рыбак Сантьяго в повести Эрнеста Хемингуэя «Старик и море»?',
+              a: 'Гигантский марлин'
+            }
+          ]
+        },
+        {
+          id: 'theme-logic',
+          name: 'Логика и Загадки',
+          color: '#d97706',
+          questions: [
+            {
+              id: 'log-1',
+              q: 'Бита и мяч вместе стоят 1 доллар 10 центов. Бита дороже мяча на 1 доллар. Сколько стоит мяч?',
+              a: '5 центов ($0.05)'
+            },
+            {
+              id: 'log-2',
+              q: 'В группе из 23 человек вероятность того, что хотя бы у двоих совпадёт день рождения, превышает 50%. Как называется этот математический феномен?',
+              a: 'Парадокс дней рождения'
+            },
+            {
+              id: 'log-3',
+              q: 'Какой великий учёный IX века из Хорезма написал трактат «Аль-Джабр», подаривший миру слово «алгебра»?',
+              a: 'Мухаммад ибн Муса аль-Хорезми'
+            },
+            {
+              id: 'log-4',
+              q: 'Назовите единственное чётное простое число в математике.',
+              a: '2'
+            }
+          ]
+        },
+        {
+          id: 'theme-culture',
+          name: 'Спорт и Заковат',
+          color: '#db2777',
+          questions: [
+            {
+              id: 'cul-1',
+              q: 'Сколько игроков одновременно сидят за игровым столом в одной команде в классической интеллектуальной игре «Заковат»?',
+              a: '6 игроков'
+            },
+            {
+              id: 'cul-2',
+              q: 'Какое максимальное количество очков можно выбить одним броском дротика в классическом дартсе (и в шкале Заковат 10×)?',
+              a: '60 очков (утроение 20) или 600 очков в шкале Заковат!'
+            },
+            {
+              id: 'cul-3',
+              q: 'Сколько всего клеток (полей) на стандартной шахматной доске 8×8?',
+              a: '64 клетки'
+            },
+            {
+              id: 'cul-4',
+              q: 'Какой вид спорта называют «королевой спорта»?',
+              a: 'Лёгкая атлетика'
+            }
+          ]
+        }
+      ]
+    };
+
+    function createDefaultTeams() {
+      return [
+        { id: 'team-1', name: 'Команда 1', stageScore: 0, totalScore: 0, stageHistory: [] },
+        { id: 'team-2', name: 'Команда 2', stageScore: 0, totalScore: 0, stageHistory: [] },
+        { id: 'team-3', name: 'Команда 3', stageScore: 0, totalScore: 0, stageHistory: [] }
+      ];
+    }
+
+    // Runtime Game State
+    let config = loadConfig();
+    let gameState = {
+      stageNumber: 1,
+      stageName: 'Этап 1',
+      stageMultiplier: 1,
+      completedStages: [],
+      teams: createDefaultTeams(),
+      activeTeamIndex: 0,
+      editingTeamId: null,
+      round: 1,
+      currentStage: 'darts',
+      currentRoundPoints: 0,
+      lastHitLabel: '',
+      selectedThemeId: null,
+      currentQuestion: null,
+      usedQuestionIds: new Set(),
+      isCardFlipped: false
+    };
+
+    let selectedSettingsThemeId = config.themes[0]?.id || null;
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_CONFIG);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.dartSectors) || parsed.dartSectors.length !== 20 || !Array.isArray(parsed.themes) || parsed.themes.length === 0) {
+          return structuredClone(DEFAULT_CONFIG);
+        }
+        return { ...structuredClone(DEFAULT_CONFIG), ...parsed };
+      } catch (e) {
+        console.error('Error loading config:', e);
+        return structuredClone(DEFAULT_CONFIG);
+      }
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (e) {
+        console.error('Error saving config:', e);
+      }
+    }
+
+    function getActiveTeam() {
+      if (!gameState.teams.length) {
+        gameState.teams = createDefaultTeams();
+      }
+      if (gameState.activeTeamIndex >= gameState.teams.length || gameState.activeTeamIndex < 0) {
+        gameState.activeTeamIndex = 0;
+      }
+      return gameState.teams[gameState.activeTeamIndex];
+    }
+
+    /* ================= Web Audio API Sound Generator ================= */
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!config.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'dart') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(80, now + 0.12);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else if (type === 'bullseye') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.setValueAtTime(880, now + 0.08); // A5
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === 'win') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.07);
+            gain.gain.setValueAtTime(0.25, now + i * 0.07);
+            gain.gain.linearRampToValueAtTime(0.01, now + i * 0.07 + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.2);
+          });
+        } else if (type === 'tick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(800, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.linearRampToValueAtTime(0.01, now + 0.03);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        }
+      } catch (e) {
+        console.error('Audio play error:', e);
+      }
+    }
+
+    function updateSoundIcons() {
+      const onIcon = document.getElementById('icon-sound-on');
+      const offIcon = document.getElementById('icon-sound-off');
+      if (config.soundEnabled) {
+        onIcon.classList.remove('hidden');
+        offIcon.classList.add('hidden');
+      } else {
+        onIcon.classList.add('hidden');
+        offIcon.classList.remove('hidden');
+      }
+    }
+
+    document.getElementById('btn-toggle-sound').addEventListener('click', () => {
+      config.soundEnabled = !config.soundEnabled;
+      saveConfig();
+      updateSoundIcons();
+      showToast(config.soundEnabled ? 'Звук включён' : 'Звук выключен', 'info');
+    });
+
+    /* ================= Toast Notification & Custom Confirm ================= */
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const banner = document.getElementById('toast-banner');
+      const textEl = document.getElementById('toast-message');
+      textEl.textContent = msg;
+      banner.className = `p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between backdrop-blur-md transition ${
+        type === 'success'
+          ? 'bg-emerald-950/95 border-emerald-400/40 text-emerald-200 shadow-[0_0_20px_rgba(52,211,153,0.2)]'
+          : type === 'error'
+          ? 'bg-rose-950/95 border-rose-400/40 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.2)]'
+          : 'bg-sky-950/95 border-sky-400/40 text-sky-200 shadow-[0_0_20px_rgba(56,189,248,0.2)]'
+      }`;
+      banner.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => hideToast(), 4500);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function openConfirmModal(title, msg, onOkCallback) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      modal.classList.remove('hidden');
+
+      const okBtn = document.getElementById('btn-confirm-ok');
+      const cancelBtn = document.getElementById('btn-confirm-cancel');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        okBtn.replaceWith(okBtn.cloneNode(true));
+        cancelBtn.replaceWith(cancelBtn.cloneNode(true));
+      };
+
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        cleanup();
+        onOkCallback();
+      }, { once: true });
+
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => {
+        cleanup();
+      }, { once: true });
+    }
+
+    /* ================= Multi-Team Board Rendering ================= */
+    function renderTeamsBoard() {
+      const grid = document.getElementById('teams-board-grid');
+      grid.innerHTML = '';
+
+      gameState.teams.forEach((team, idx) => {
+        const isActive = idx === gameState.activeTeamIndex;
+        const accentColor = TEAM_COLORS[idx % TEAM_COLORS.length];
+        const isEditing = gameState.editingTeamId === team.id;
+
+        const card = document.createElement('div');
+        card.className = `rounded-xl p-3.5 transition cursor-pointer border relative ${
+          isActive
+            ? 'bg-gradient-to-br from-[#083358] to-[#041d38] border-teal-400 shadow-[0_0_20px_rgba(45,212,191,0.22)]'
+            : 'bg-[#031428]/80 border-sky-400/20 hover:border-sky-400/45'
+        }`;
+
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button') || e.target.closest('input')) return;
+          gameState.activeTeamIndex = idx;
+          renderTeamsBoard();
+          syncActiveTeamLabels();
+        });
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between gap-2 mb-2.5';
+
+        if (isEditing) {
+          const renameWrap = document.createElement('div');
+          renameWrap.className = 'flex items-center gap-1.5 flex-1';
+
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.value = team.name;
+          inp.className = 'w-full px-2.5 py-1 bg-[#020c1b] border border-teal-400 rounded-lg text-sm font-bold text-white focus:outline-none';
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              const val = inp.value.trim();
+              if (val) team.name = val;
+              gameState.editingTeamId = null;
+              renderTeamsBoard();
+              syncActiveTeamLabels();
+            } else if (e.key === 'Escape') {
+              gameState.editingTeamId = null;
+              renderTeamsBoard();
+            }
+          });
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'px-2.5 py-1 bg-teal-400 text-slate-950 font-extrabold text-xs rounded-lg cursor-pointer';
+          saveBtn.textContent = '✓';
+          saveBtn.addEventListener('click', () => {
+            const val = inp.value.trim();
+            if (val) team.name = val;
+            gameState.editingTeamId = null;
+            renderTeamsBoard();
+            syncActiveTeamLabels();
+          });
+
+          renameWrap.appendChild(inp);
+          renameWrap.appendChild(saveBtn);
+          topRow.appendChild(renameWrap);
+          setTimeout(() => inp.focus(), 10);
+        } else {
+          const titleGroup = document.createElement('div');
+          titleGroup.className = 'flex items-center gap-2 min-w-0';
+
+          const dot = document.createElement('span');
+          dot.className = 'w-3 h-3 rounded-full shrink-0';
+          dot.style.backgroundColor = accentColor;
+          titleGroup.appendChild(dot);
+
+          const nameEl = document.createElement('span');
+          nameEl.className = 'font-extrabold text-sm sm:text-base text-white truncate';
+          nameEl.textContent = team.name;
+          titleGroup.appendChild(nameEl);
+
+          if (isActive) {
+            const turnPill = document.createElement('span');
+            turnPill.className = 'px-2 py-0.5 rounded-full bg-teal-400/20 border border-teal-400/40 text-teal-300 text-[10px] font-extrabold uppercase shrink-0';
+            turnPill.textContent = 'Ход';
+            titleGroup.appendChild(turnPill);
+          }
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.title = 'Переименовать команду';
+          editBtn.className = 'p-1 text-sky-300/60 hover:text-white hover:bg-sky-900/60 rounded-lg text-xs transition cursor-pointer shrink-0';
+          editBtn.textContent = '✏️';
+          editBtn.addEventListener('click', () => {
+            gameState.editingTeamId = team.id;
+            renderTeamsBoard();
+          });
+
+          topRow.appendChild(titleGroup);
+          topRow.appendChild(editBtn);
+        }
+
+        const scoresRow = document.createElement('div');
+        scoresRow.className = 'flex items-end justify-between gap-2 pt-2 border-t border-sky-400/15';
+        scoresRow.innerHTML = `
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-sky-300/70 font-semibold">${escapeHtml(gameState.stageName)}</div>
+            <div class="text-lg font-extrabold text-teal-300">${team.stageScore} <span class="text-xs font-medium text-sky-300/60">очк.</span></div>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] uppercase tracking-wider text-amber-200/75 font-semibold">Общий счёт</div>
+            <div class="text-lg font-extrabold text-amber-400">${team.totalScore}</div>
+          </div>
+        `;
+
+        const adjustRow = document.createElement('div');
+        adjustRow.className = 'flex items-center justify-end gap-1 mt-2';
+
+        const minusBtn = document.createElement('button');
+        minusBtn.type = 'button';
+        minusBtn.title = 'Вычесть 50 очков';
+        minusBtn.className = 'px-2 py-0.5 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-400/25 rounded text-[11px] font-bold cursor-pointer';
+        minusBtn.textContent = '-50';
+        minusBtn.addEventListener('click', () => adjustTeamPoints(team.id, -50));
+
+        const plusBtn = document.createElement('button');
+        plusBtn.type = 'button';
+        plusBtn.title = 'Добавить 50 бонусных очков';
+        plusBtn.className = 'px-2 py-0.5 bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-400/25 rounded text-[11px] font-bold cursor-pointer';
+        plusBtn.textContent = '+50';
+        plusBtn.addEventListener('click', () => adjustTeamPoints(team.id, 50));
+
+        adjustRow.appendChild(minusBtn);
+        adjustRow.appendChild(plusBtn);
+
+        card.appendChild(topRow);
+        card.appendChild(scoresRow);
+        card.appendChild(adjustRow);
+        grid.appendChild(card);
+      });
+
+      syncActiveTeamLabels();
+    }
+
+    function syncActiveTeamLabels() {
+      const activeTeam = getActiveTeam();
+      document.getElementById('header-stage-name').textContent = gameState.stageName;
+      document.getElementById('header-round').textContent = gameState.round;
+      document.getElementById('header-max-turns').textContent = ` / ${config.turnsPerStage}`;
+      document.getElementById('stage-progress-pill').textContent = `${gameState.stageName} • Ход ${gameState.round} из ${config.turnsPerStage}`;
+      document.getElementById('stage-multiplier-badge').textContent = `Множитель этапа: ${gameState.stageMultiplier}×`;
+
+      document.getElementById('darts-active-team-badge').textContent = activeTeam.name;
+      document.getElementById('wheel-active-team-badge').textContent = activeTeam.name;
+      document.getElementById('fc-active-team-label').textContent = `Отвечает: ${activeTeam.name}`;
+    }
+
+    function adjustTeamPoints(teamId, delta) {
+      const team = gameState.teams.find((t) => t.id === teamId);
+      if (!team) return;
+      team.stageScore = Math.max(0, team.stageScore + delta);
+      team.totalScore = Math.max(0, team.totalScore + delta);
+      playSound('tick');
+      renderTeamsBoard();
+    }
+
+    function addNewTeam(customName = '') {
+      const nextNum = gameState.teams.length + 1;
+      const name = customName.trim() || `Команда ${nextNum}`;
+      const stageHistory = gameState.completedStages.map((st) => ({
+        stageNumber: st.stageNumber,
+        stageName: st.stageName,
+        score: 0
+      }));
+      gameState.teams.push({
+        id: 'team-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        name,
+        stageScore: 0,
+        totalScore: 0,
+        stageHistory
+      });
+      renderTeamsBoard();
+      showToast(`Команда «${name}» добавлена в игру!`, 'success');
+    }
+
+    document.getElementById('btn-quick-add-team').addEventListener('click', () => addNewTeam());
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    /* ================= Stage Flow Controller ================= */
+    function setStage(stage) {
+      gameState.currentStage = stage;
+      hideToast();
+
+      ['darts', 'wheel', 'flashcard'].forEach((s) => {
+        document.getElementById(`stage-${s}`).classList.toggle('hidden', s !== stage);
+      });
+
+      renderTeamsBoard();
+
+      const pill1 = document.getElementById('step-pill-1');
+      const pill2 = document.getElementById('step-pill-2');
+      const pill3 = document.getElementById('step-pill-3');
+
+      const activeClass = 'py-1.5 px-2 rounded-lg bg-gradient-to-r from-sky-400 to-teal-400 text-slate-950 font-extrabold shadow-sm transition';
+      const doneClass = 'py-1.5 px-2 rounded-lg bg-teal-500/20 text-teal-200 border border-teal-400/35 transition';
+      const idleClass = 'py-1.5 px-2 rounded-lg bg-sky-950/60 text-sky-300/60 border border-sky-400/15 transition';
+
+      if (stage === 'darts') {
+        document.getElementById('header-stage-label').textContent = 'Шаг 1: Дартс (Ставка)';
+        pill1.className = activeClass;
+        pill2.className = idleClass;
+        pill3.className = idleClass;
+        initDartsStage();
+      } else if (stage === 'wheel') {
+        document.getElementById('header-stage-label').textContent = 'Шаг 2: Колесо тем';
+        pill1.className = doneClass;
+        pill2.className = activeClass;
+        pill3.className = idleClass;
+        initWheelStage();
+      } else if (stage === 'flashcard') {
+        document.getElementById('header-stage-label').textContent = 'Шаг 3: Флеш-карта';
+        pill1.className = doneClass;
+        pill2.className = doneClass;
+        pill3.className = activeClass;
+        initFlashCardStage();
+      }
+    }
+
+    /* ================= Stage 1: Regulation 20-Sector Darts ================= */
+    const dartsCanvas = document.getElementById('darts-canvas');
+    const dartsCtx = dartsCanvas.getContext('2d');
+    let dartsState = {
+      animFrameId: null,
+      crosshairX: 0,
+      crosshairY: 0,
+      targetX: 0,
+      targetY: 0,
+      speed: 0.02,
+      isThrown: false,
+      hitZone: null
+    };
+
+    const BOARD_RADII = {
+      innerBull: 0.036,
+      outerBull: 0.082,
+      innerSingleEnd: 0.43,
+      trebleEnd: 0.485,
+      outerSingleEnd: 0.715,
+      doubleEnd: 0.77,
+      numberRingCenter: 0.885,
+      outerWire: 1.0
+    };
+
+    function renderDartsLegend() {
+      const legend = document.getElementById('darts-legend');
+      const maxSector = Math.max(...config.dartSectors);
+      const multNote = gameState.stageMultiplier !== 1 ? ` × ${gameState.stageMultiplier} (Этап)` : '';
+      legend.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200">
+          Яблочко: <strong>${Math.round(config.innerBullScore * gameState.stageMultiplier)}</strong>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">
+          Внеш. центр: <strong>${Math.round(config.outerBullScore * gameState.stageMultiplier)}</strong>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200">
+          Утроение: <strong>${config.trebleMultiplier}×</strong> (до ${Math.round(maxSector * config.trebleMultiplier * gameState.stageMultiplier)})
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-teal-500/20 border border-teal-400/40 text-teal-200">
+          Удвоение: <strong>${config.doubleMultiplier}×</strong>${multNote}
+        </span>
+      `;
+    }
+
+    function initDartsStage() {
+      renderDartsLegend();
+      resizeCanvas(dartsCanvas);
+      dartsState.isThrown = false;
+      dartsState.hitZone = null;
+      dartsState.crosshairX = 0.5;
+      dartsState.crosshairY = 0.5;
+      dartsState.targetX = Math.random() * 0.5 + 0.25;
+      dartsState.targetY = Math.random() * 0.5 + 0.25;
+
+      if (config.crosshairSpeed === 'slow') dartsState.speed = 0.012;
+      else if (config.crosshairSpeed === 'fast') dartsState.speed = 0.035;
+      else dartsState.speed = 0.02;
+
+      document.getElementById('btn-throw-dart').classList.remove('hidden');
+      document.getElementById('btn-rethrow-miss').classList.add('hidden');
+      document.getElementById('btn-to-wheel').classList.add('hidden');
+      document.getElementById('darts-result-text').innerHTML =
+        'Прицел активен — нажмите на мишень или кнопку <span class="font-bold text-teal-300">Бросить дротик</span>!';
+
+      if (dartsState.animFrameId) cancelAnimationFrame(dartsState.animFrameId);
+      dartsLoop();
+    }
+
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+    }
+
+    function dartsLoop() {
+      if (dartsState.isThrown) return;
+
+      const dx = dartsState.targetX - dartsState.crosshairX;
+      const dy = dartsState.targetY - dartsState.crosshairY;
+      dartsState.crosshairX += dx * dartsState.speed * 2.5;
+      dartsState.crosshairY += dy * dartsState.speed * 2.5;
+
+      if (Math.hypot(dx, dy) < 0.05) {
+        dartsState.targetX = Math.random() * 0.6 + 0.2;
+        dartsState.targetY = Math.random() * 0.6 + 0.2;
+      }
+
+      drawDartboard();
+      dartsState.animFrameId = requestAnimationFrame(dartsLoop);
+    }
+
+    function drawDartboard() {
+      const width = dartsCanvas.clientWidth;
+      const height = dartsCanvas.clientHeight;
+      if (!width || !height) return;
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(cx, cy) - 6;
+
+      dartsCtx.clearRect(0, 0, width, height);
+
+      // 1. Wide Charcoal-Black Outer Number Ring (as in classic tournament board)
+      const bgGrad = dartsCtx.createRadialGradient(cx, cy, radius * 0.75, cx, cy, radius);
+      bgGrad.addColorStop(0, '#141416');
+      bgGrad.addColorStop(1, '#232326');
+      dartsCtx.beginPath();
+      dartsCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+      dartsCtx.fillStyle = bgGrad;
+      dartsCtx.fill();
+      dartsCtx.lineWidth = 3;
+      dartsCtx.strokeStyle = '#38bdf8';
+      dartsCtx.stroke();
+
+      const sliceAngle = (Math.PI * 2) / 20;
+
+      // 2. Draw 20 Classic Black & White Sectors with Red/Green Double & Treble Rings
+      STANDARD_SECTOR_NUMBERS.forEach((sectorNum, i) => {
+        const startAngle = i * sliceAngle - Math.PI / 2 - sliceAngle / 2;
+        const endAngle = startAngle + sliceAngle;
+        const isBlackSector = i % 2 === 0; // Sector 20 (i=0) is black with red double/treble
+
+        // Outer Single Region (Black vs Crisp White)
+        dartsCtx.beginPath();
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.outerSingleEnd, startAngle, endAngle);
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.trebleEnd, endAngle, startAngle, true);
+        dartsCtx.closePath();
+        dartsCtx.fillStyle = isBlackSector ? '#161618' : '#f8fafc';
+        dartsCtx.fill();
+
+        // Double Ring (Red on black sectors, Vibrant Green on white sectors)
+        dartsCtx.beginPath();
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.doubleEnd, startAngle, endAngle);
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.outerSingleEnd, endAngle, startAngle, true);
+        dartsCtx.closePath();
+        dartsCtx.fillStyle = isBlackSector ? '#dc2626' : '#16a34a';
+        dartsCtx.fill();
+
+        // Inner Single Region (Black vs Crisp White)
+        dartsCtx.beginPath();
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.innerSingleEnd, startAngle, endAngle);
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.outerBull, endAngle, startAngle, true);
+        dartsCtx.closePath();
+        dartsCtx.fillStyle = isBlackSector ? '#161618' : '#f8fafc';
+        dartsCtx.fill();
+
+        // Treble Ring (Red on black sectors, Vibrant Green on white sectors)
+        dartsCtx.beginPath();
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.trebleEnd, startAngle, endAngle);
+        dartsCtx.arc(cx, cy, radius * BOARD_RADII.innerSingleEnd, endAngle, startAngle, true);
+        dartsCtx.closePath();
+        dartsCtx.fillStyle = isBlackSector ? '#dc2626' : '#16a34a';
+        dartsCtx.fill();
+
+        // Radial Wire Divider
+        dartsCtx.beginPath();
+        dartsCtx.moveTo(
+          cx + Math.cos(startAngle) * (radius * BOARD_RADII.outerBull),
+          cy + Math.sin(startAngle) * (radius * BOARD_RADII.outerBull)
+        );
+        dartsCtx.lineTo(
+          cx + Math.cos(startAngle) * (radius * BOARD_RADII.doubleEnd),
+          cy + Math.sin(startAngle) * (radius * BOARD_RADII.doubleEnd)
+        );
+        dartsCtx.lineWidth = 1.2;
+        dartsCtx.strokeStyle = '#cbd5e1';
+        dartsCtx.stroke();
+
+        // Upright Crisp White Sector Numbers on the Dark Outer Rim
+        const numAngle = startAngle + sliceAngle / 2;
+        const numDist = radius * BOARD_RADII.numberRingCenter;
+        const nx = cx + Math.cos(numAngle) * numDist;
+        const ny = cy + Math.sin(numAngle) * numDist;
+
+        dartsCtx.save();
+        dartsCtx.font = `800 ${Math.max(13, Math.round(radius * 0.088))}px Inter, sans-serif`;
+        dartsCtx.fillStyle = '#ffffff';
+        dartsCtx.textAlign = 'center';
+        dartsCtx.textBaseline = 'middle';
+        dartsCtx.fillText(String(sectorNum), nx, ny);
+        dartsCtx.restore();
+      });
+
+      // 3. Concentric Metal Ring Wires for Crisp Visibility
+      [BOARD_RADII.innerSingleEnd, BOARD_RADII.trebleEnd, BOARD_RADII.outerSingleEnd, BOARD_RADII.doubleEnd].forEach((rRatio) => {
+        dartsCtx.beginPath();
+        dartsCtx.arc(cx, cy, radius * rRatio, 0, Math.PI * 2);
+        dartsCtx.lineWidth = 1.3;
+        dartsCtx.strokeStyle = '#e2e8f0';
+        dartsCtx.stroke();
+      });
+
+      // 4. Outer Bull (Vibrant Green)
+      dartsCtx.beginPath();
+      dartsCtx.arc(cx, cy, radius * BOARD_RADII.outerBull, 0, Math.PI * 2);
+      dartsCtx.fillStyle = '#16a34a';
+      dartsCtx.fill();
+      dartsCtx.lineWidth = 1.5;
+      dartsCtx.strokeStyle = '#e2e8f0';
+      dartsCtx.stroke();
+
+      // 5. Inner Bullseye (Vibrant Red)
+      dartsCtx.beginPath();
+      dartsCtx.arc(cx, cy, radius * BOARD_RADII.innerBull, 0, Math.PI * 2);
+      dartsCtx.fillStyle = '#dc2626';
+      dartsCtx.fill();
+      dartsCtx.lineWidth = 1.3;
+      dartsCtx.strokeStyle = '#e2e8f0';
+      dartsCtx.stroke();
+
+      // 6. High-Contrast Aiming Crosshair
+      if (!dartsState.isThrown) {
+        const chX = cx + (dartsState.crosshairX - 0.5) * (radius * 1.45);
+        const chY = cy + (dartsState.crosshairY - 0.5) * (radius * 1.45);
+
+        dartsCtx.beginPath();
+        dartsCtx.arc(chX, chY, 12, 0, Math.PI * 2);
+        dartsCtx.lineWidth = 3;
+        dartsCtx.strokeStyle = '#020c1b';
+        dartsCtx.stroke();
+
+        dartsCtx.beginPath();
+        dartsCtx.arc(chX, chY, 11, 0, Math.PI * 2);
+        dartsCtx.lineWidth = 2;
+        dartsCtx.strokeStyle = '#38bdf8';
+        dartsCtx.stroke();
+
+        dartsCtx.beginPath();
+        dartsCtx.moveTo(chX - 16, chY);
+        dartsCtx.lineTo(chX + 16, chY);
+        dartsCtx.moveTo(chX, chY - 16);
+        dartsCtx.lineTo(chX, chY + 16);
+        dartsCtx.lineWidth = 2;
+        dartsCtx.strokeStyle = '#fbbf24';
+        dartsCtx.stroke();
+      }
+
+      // 7. Landed Dart Pin Marker
+      if (dartsState.isThrown) {
+        const landX = cx + (dartsState.crosshairX - 0.5) * (radius * 1.45);
+        const landY = cy + (dartsState.crosshairY - 0.5) * (radius * 1.45);
+
+        dartsCtx.beginPath();
+        dartsCtx.arc(landX, landY, 7, 0, Math.PI * 2);
+        dartsCtx.fillStyle = '#fbbf24';
+        dartsCtx.fill();
+        dartsCtx.lineWidth = 2.5;
+        dartsCtx.strokeStyle = '#020c1b';
+        dartsCtx.stroke();
+      }
+    }
+
+    function throwDartAtCanvas(normX, normY) {
+      if (dartsState.isThrown) return;
+      dartsState.isThrown = true;
+      if (dartsState.animFrameId) cancelAnimationFrame(dartsState.animFrameId);
+
+      if (normX !== undefined && normY !== undefined) {
+        dartsState.crosshairX = normX;
+        dartsState.crosshairY = normY;
+      }
+
+      const width = dartsCanvas.clientWidth;
+      const height = dartsCanvas.clientHeight;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(cx, cy) - 6;
+
+      const landX = cx + (dartsState.crosshairX - 0.5) * (radius * 1.45);
+      const landY = cy + (dartsState.crosshairY - 0.5) * (radius * 1.45);
+
+      const dx = landX - cx;
+      const dy = landY - cy;
+      const r = Math.hypot(dx, dy);
+      const rNorm = r / radius;
+
+      let angle = Math.atan2(dy, dx) + Math.PI / 2;
+      if (angle < 0) angle += Math.PI * 2;
+
+      const sliceAngle = (Math.PI * 2) / 20;
+      const sectorIndex = Math.floor((angle + sliceAngle / 2) / sliceAngle) % 20;
+      const clockNum = STANDARD_SECTOR_NUMBERS[sectorIndex];
+      const baseValue = config.dartSectors[sectorIndex] ?? clockNum * 10;
+
+      let points = 0;
+      let hitLabel = '';
+      let zone = 'miss';
+
+      if (rNorm <= BOARD_RADII.innerBull) {
+        zone = 'inner-bull';
+        points = config.innerBullScore;
+        hitLabel = 'ЯБЛОЧКО (INNER BULLSEYE)';
+        playSound('bullseye');
+      } else if (rNorm <= BOARD_RADII.outerBull) {
+        zone = 'outer-bull';
+        points = config.outerBullScore;
+        hitLabel = 'ВНЕШНИЙ ЦЕНТР (OUTER BULL)';
+        playSound('bullseye');
+      } else if (rNorm <= BOARD_RADII.innerSingleEnd) {
+        zone = 'inner-single';
+        points = baseValue;
+        hitLabel = `СЕКТОР #${clockNum} (${baseValue} очк.)`;
+        playSound('dart');
+      } else if (rNorm <= BOARD_RADII.trebleEnd) {
+        zone = 'treble';
+        points = baseValue * config.trebleMultiplier;
+        hitLabel = `УТРОЕНИЕ #${clockNum} (${config.trebleMultiplier}×)`;
+        playSound('bullseye');
+      } else if (rNorm <= BOARD_RADII.outerSingleEnd) {
+        zone = 'outer-single';
+        points = baseValue;
+        hitLabel = `СЕКТОР #${clockNum} (${baseValue} очк.)`;
+        playSound('dart');
+      } else if (rNorm <= BOARD_RADII.doubleEnd) {
+        zone = 'double';
+        points = baseValue * config.doubleMultiplier;
+        hitLabel = `УДВОЕНИЕ #${clockNum} (${config.doubleMultiplier}×)`;
+        playSound('win');
+      } else {
+        zone = 'miss';
+        points = 0;
+        hitLabel = 'ПРОМАХ (ВНЕ ИГРОВОГО ПОЛЯ)';
+        playSound('dart');
+      }
+
+      points = Math.round(points * gameState.stageMultiplier);
+
+      dartsState.hitZone = zone;
+      gameState.currentRoundPoints = points;
+      gameState.lastHitLabel = hitLabel;
+
+      const resultEl = document.getElementById('darts-result-text');
+      const multNote = gameState.stageMultiplier !== 1 ? ` (с учётом ${gameState.stageMultiplier}× этапа)` : '';
+      if (zone === 'miss') {
+        resultEl.innerHTML = `<span class="text-rose-400 font-extrabold">${hitLabel}</span> — 0 очков! ${
+          config.allowRethrowOnMiss ? 'Можно перебросить или продолжить с 0 очков.' : ''
+        }`;
+        if (config.allowRethrowOnMiss) {
+          document.getElementById('btn-rethrow-miss').classList.remove('hidden');
+        }
+      } else {
+        resultEl.innerHTML = `Попадание: <span class="text-teal-300 font-extrabold">${hitLabel}</span> — на кону <span class="text-amber-400 font-extrabold text-lg">+${points} очков</span>${multNote}!`;
+      }
+
+      document.getElementById('btn-throw-dart').classList.add('hidden');
+      document.getElementById('btn-to-wheel').classList.remove('hidden');
+      drawDartboard();
+    }
+
+    dartsCanvas.addEventListener('click', (e) => {
+      if (dartsState.isThrown) return;
+      const rect = dartsCanvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      const width = rect.width;
+      const height = rect.height;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(cx, cy) - 6;
+
+      const normX = (clickX - cx) / (radius * 1.45) + 0.5;
+      const normY = (clickY - cy) / (radius * 1.45) + 0.5;
+      throwDartAtCanvas(normX, normY);
+    });
+
+    document.getElementById('btn-throw-dart').addEventListener('click', () => {
+      throwDartAtCanvas();
+    });
+
+    document.getElementById('btn-rethrow-miss').addEventListener('click', () => {
+      initDartsStage();
+    });
+
+    document.getElementById('btn-to-wheel').addEventListener('click', () => {
+      setStage('wheel');
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && gameState.currentStage === 'darts' && !dartsState.isThrown) {
+        e.preventDefault();
+        throwDartAtCanvas();
+      }
+    });
+
+    /* ================= Stage 2: Wheel of Fortune ================= */
+    const wheelCanvas = document.getElementById('wheel-canvas');
+    const wheelCtx = wheelCanvas.getContext('2d');
+    let wheelState = {
+      angle: 0,
+      spinVelocity: 0,
+      isSpinning: false,
+      hasSpun: false
+    };
+
+    function initWheelStage() {
+      resizeCanvas(wheelCanvas);
+      wheelState.angle = 0;
+      wheelState.spinVelocity = 0;
+      wheelState.isSpinning = false;
+      wheelState.hasSpun = false;
+
+      document.getElementById('wheel-stake-badge').textContent = gameState.currentRoundPoints;
+      document.getElementById('btn-spin-wheel').classList.remove('hidden');
+      document.getElementById('btn-spin-wheel').disabled = false;
+      document.getElementById('btn-to-flashcard').classList.add('hidden');
+      document.getElementById('wheel-result-text').innerHTML =
+        'Готово к запуску! Нажмите <span class="font-bold text-teal-300">Крутить колесо</span> ниже.';
+
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const width = wheelCanvas.clientWidth;
+      const height = wheelCanvas.clientHeight;
+      if (!width || !height) return;
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(cx, cy) - 12;
+
+      wheelCtx.clearRect(0, 0, width, height);
+
+      const themes = config.themes;
+      const sliceAngle = (Math.PI * 2) / themes.length;
+
+      wheelCtx.save();
+      wheelCtx.translate(cx, cy);
+      wheelCtx.rotate(wheelState.angle);
+
+      themes.forEach((theme, i) => {
+        const startAngle = i * sliceAngle;
+        const endAngle = startAngle + sliceAngle;
+
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(0, 0);
+        wheelCtx.arc(0, 0, radius, startAngle, endAngle);
+        wheelCtx.closePath();
+        wheelCtx.fillStyle = theme.color || '#0ea5e9';
+        wheelCtx.fill();
+        wheelCtx.lineWidth = 2;
+        wheelCtx.strokeStyle = '#020c1b';
+        wheelCtx.stroke();
+
+        wheelCtx.save();
+        wheelCtx.rotate(startAngle + sliceAngle / 2);
+        wheelCtx.textAlign = 'right';
+        wheelCtx.textBaseline = 'middle';
+        wheelCtx.fillStyle = '#ffffff';
+        wheelCtx.font = 'bold 12px Inter, sans-serif';
+        wheelCtx.shadowColor = 'rgba(0,0,0,0.8)';
+        wheelCtx.shadowBlur = 4;
+        wheelCtx.fillText(theme.name, radius - 20, 0);
+        wheelCtx.restore();
+      });
+
+      wheelCtx.restore();
+
+      // Outer gold/teal rim ring
+      wheelCtx.beginPath();
+      wheelCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+      wheelCtx.lineWidth = 6;
+      wheelCtx.strokeStyle = '#2dd4bf';
+      wheelCtx.stroke();
+
+      // Center Hub
+      wheelCtx.beginPath();
+      wheelCtx.arc(cx, cy, 24, 0, Math.PI * 2);
+      wheelCtx.fillStyle = '#020c1b';
+      wheelCtx.fill();
+      wheelCtx.lineWidth = 3;
+      wheelCtx.strokeStyle = '#38bdf8';
+      wheelCtx.stroke();
+
+      // Top Pointer Triangle
+      wheelCtx.beginPath();
+      wheelCtx.moveTo(cx, cy - radius - 16);
+      wheelCtx.lineTo(cx - 10, cy - radius + 2);
+      wheelCtx.lineTo(cx + 10, cy - radius + 2);
+      wheelCtx.closePath();
+      wheelCtx.fillStyle = '#fbbf24';
+      wheelCtx.fill();
+      wheelCtx.lineWidth = 2;
+      wheelCtx.strokeStyle = '#ffffff';
+      wheelCtx.stroke();
+    }
+
+    function spinWheel() {
+      if (wheelState.isSpinning || wheelState.hasSpun) return;
+
+      wheelState.isSpinning = true;
+      document.getElementById('btn-spin-wheel').disabled = true;
+      document.getElementById('wheel-result-text').textContent = 'Колесо вращается в глубинах океана...';
+
+      wheelState.spinVelocity = 0.35 + Math.random() * 0.25;
+
+      const friction = 0.982;
+      let lastTickAngle = wheelState.angle;
+
+      function updateSpin() {
+        wheelState.angle += wheelState.spinVelocity;
+        wheelState.spinVelocity *= friction;
+
+        if (Math.abs(wheelState.angle - lastTickAngle) > 0.35) {
+          playSound('tick');
+          lastTickAngle = wheelState.angle;
+        }
+
+        drawWheel();
+
+        if (wheelState.spinVelocity > 0.002) {
+          requestAnimationFrame(updateSpin);
+        } else {
+          wheelState.isSpinning = false;
+          wheelState.hasSpun = true;
+          determineWheelResult();
+        }
+      }
+
+      updateSpin();
+    }
+
+    function determineWheelResult() {
+      const themes = config.themes;
+      const sliceAngle = (Math.PI * 2) / themes.length;
+
+      let normalizedAngle = wheelState.angle % (Math.PI * 2);
+      if (normalizedAngle < 0) normalizedAngle += Math.PI * 2;
+
+      let pointerAngle = (Math.PI * 1.5 - normalizedAngle) % (Math.PI * 2);
+      if (pointerAngle < 0) pointerAngle += Math.PI * 2;
+
+      const selectedIndex = Math.floor(pointerAngle / sliceAngle) % themes.length;
+      const selectedTheme = themes[selectedIndex];
+
+      gameState.selectedThemeId = selectedTheme.id;
+
+      playSound('win');
+      document.getElementById('wheel-result-text').innerHTML =
+        `Выпала тема: <span class="font-extrabold text-teal-300 text-base">${selectedTheme.name}</span>`;
+
+      document.getElementById('btn-spin-wheel').classList.add('hidden');
+      document.getElementById('btn-to-flashcard').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-spin-wheel').addEventListener('click', spinWheel);
+    document.getElementById('btn-to-flashcard').addEventListener('click', () => {
+      setStage('flashcard');
+    });
+
+    /* ================= Stage 3: Flash Card Question ================= */
+    function initFlashCardStage() {
+      const themes = config.themes;
+      const theme = themes.find((t) => t.id === gameState.selectedThemeId) || themes[0];
+
+      document.getElementById('fc-theme-title').textContent = theme.name;
+      document.getElementById('fc-points-stake').textContent = gameState.currentRoundPoints;
+      document.getElementById('btn-correct-pts').textContent = gameState.currentRoundPoints;
+
+      document.getElementById('flashcard-inner').classList.remove('flipped');
+      document.getElementById('btn-flip-card').classList.remove('hidden');
+      document.getElementById('fc-grading-controls').classList.add('hidden');
+      document.getElementById('fc-round-complete').classList.add('hidden');
+      gameState.isCardFlipped = false;
+
+      if (!theme.questions || theme.questions.length === 0) {
+        gameState.currentQuestion = {
+          id: 'fallback-empty',
+          q: `В теме «${theme.name}» пока нет вопросов. Добавьте их в Настройках или начислите очки вручную!`,
+          a: 'Бонус темы'
+        };
+        document.getElementById('fc-q-counter').textContent = 'Пустая колода';
+      } else {
+        let available = theme.questions.filter((q) => !gameState.usedQuestionIds.has(q.id));
+        if (available.length === 0) {
+          theme.questions.forEach((q) => gameState.usedQuestionIds.delete(q.id));
+          available = theme.questions;
+          showToast(`Все вопросы в теме «${theme.name}» сыграны! Колода перемешана заново.`, 'info');
+        }
+        const chosen = available[Math.floor(Math.random() * available.length)];
+        gameState.currentQuestion = chosen;
+        gameState.usedQuestionIds.add(chosen.id);
+
+        const qIndex = theme.questions.findIndex((q) => q.id === chosen.id) + 1;
+        document.getElementById('fc-q-counter').textContent = `Карточка ${qIndex} из ${theme.questions.length}`;
+      }
+
+      document.getElementById('fc-question-text').textContent = gameState.currentQuestion.q;
+      document.getElementById('fc-answer-text').textContent = gameState.currentQuestion.a;
+    }
+
+    document.getElementById('btn-flip-card').addEventListener('click', () => {
+      gameState.isCardFlipped = !gameState.isCardFlipped;
+      document.getElementById('flashcard-inner').classList.toggle('flipped', gameState.isCardFlipped);
+      playSound('tick');
+
+      if (gameState.isCardFlipped) {
+        document.getElementById('btn-flip-card').classList.add('hidden');
+        document.getElementById('fc-grading-controls').classList.remove('hidden');
+      }
+    });
+
+    function handleAnswerResult(isCorrect) {
+      document.getElementById('fc-grading-controls').classList.add('hidden');
+      document.getElementById('btn-flip-card').classList.add('hidden');
+
+      const activeTeam = getActiveTeam();
+      const outcomeBanner = document.getElementById('fc-outcome-banner');
+
+      if (isCorrect) {
+        playSound('win');
+        activeTeam.stageScore += gameState.currentRoundPoints;
+        activeTeam.totalScore += gameState.currentRoundPoints;
+        renderTeamsBoard();
+
+        outcomeBanner.className = 'p-3.5 rounded-xl text-sm font-bold border bg-emerald-950/80 border-emerald-400/40 text-emerald-200';
+        outcomeBanner.textContent = `Верно! Команда «${activeTeam.name}» получает +${gameState.currentRoundPoints} очков (За этап: ${activeTeam.stageScore} • Всего: ${activeTeam.totalScore})`;
+      } else {
+        playSound('dart');
+        outcomeBanner.className = 'p-3.5 rounded-xl text-sm font-bold border bg-rose-950/80 border-rose-400/40 text-rose-200';
+        outcomeBanner.textContent = `Неверно! Команда «${activeTeam.name}» получает 0 очков (За этап: ${activeTeam.stageScore} • Всего: ${activeTeam.totalScore})`;
+      }
+
+      document.getElementById('fc-round-complete').classList.remove('hidden');
+    }
+
+    document.getElementById('btn-answer-correct').addEventListener('click', () => handleAnswerResult(true));
+    document.getElementById('btn-answer-incorrect').addEventListener('click', () => handleAnswerResult(false));
+
+    document.getElementById('btn-next-round').addEventListener('click', () => {
+      if (config.autoRotateTeam && gameState.teams.length > 0) {
+        gameState.activeTeamIndex = (gameState.activeTeamIndex + 1) % gameState.teams.length;
+      }
+
+      if (gameState.round >= config.turnsPerStage) {
+        openStageSummaryModal(true);
+        return;
+      }
+
+      gameState.round += 1;
+      setStage('darts');
+    });
+
+    document.getElementById('btn-complete-stage-now').addEventListener('click', () => {
+      openStageSummaryModal(false);
+    });
+
+    document.getElementById('btn-finish-stage').addEventListener('click', () => {
+      openStageSummaryModal(false);
+    });
+
+    /* ================= Stage Summary Modal & Standings ================= */
+    const stageSummaryModal = document.getElementById('stage-summary-modal');
+
+    function openStageSummaryModal(isStageCompleteAuto = false) {
+      playSound('bullseye');
+      document.getElementById('summary-modal-title').textContent = isStageCompleteAuto
+        ? `🏁 Этап завершён: ${gameState.stageName}`
+        : `📊 Итоги: ${gameState.stageName}`;
+
+      document.getElementById('summary-modal-subtitle').textContent = isStageCompleteAuto
+        ? `Выполнены все ${config.turnsPerStage} ходов этапа. Ознакомьтесь с результатами команд и переходите к следующему этапу!`
+        : `Текущие результаты команд в «${gameState.stageName}» и общий счёт за все этапы:`;
+
+      const rankedTeams = [...gameState.teams].sort((a, b) => {
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        return b.stageScore - a.stageScore;
+      });
+
+      const tbody = document.getElementById('summary-table-body');
+      tbody.innerHTML = '';
+
+      rankedTeams.forEach((team, rankIdx) => {
+        const medal = rankIdx === 0 ? '🥇 1' : rankIdx === 1 ? '🥈 2' : rankIdx === 2 ? '🥉 3' : `#${rankIdx + 1}`;
+        const tr = document.createElement('tr');
+        tr.className = rankIdx === 0 ? 'bg-amber-400/10' : '';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-extrabold text-sky-200">${medal}</td>
+          <td class="py-3 px-4 font-bold text-white">${escapeHtml(team.name)}</td>
+          <td class="py-3 px-4 text-right font-extrabold text-teal-300">+${team.stageScore} очков</td>
+          <td class="py-3 px-4 text-right font-extrabold text-amber-400 text-base">${team.totalScore} очков</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const nextStageNum = gameState.stageNumber + 1;
+      document.getElementById('input-next-stage-name').value = `Этап ${nextStageNum}`;
+      document.getElementById('select-next-stage-mult').value = String(gameState.stageMultiplier);
+
+      stageSummaryModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-close-summary-x').addEventListener('click', () => {
+      stageSummaryModal.classList.add('hidden');
+    });
+
+    document.getElementById('btn-continue-current-stage').addEventListener('click', () => {
+      stageSummaryModal.classList.add('hidden');
+      if (gameState.currentStage === 'flashcard' && !document.getElementById('fc-round-complete').classList.contains('hidden')) {
+        gameState.round += 1;
+        setStage('darts');
+      }
+    });
+
+    document.getElementById('btn-start-next-stage').addEventListener('click', () => {
+      const nextNameInput = document.getElementById('input-next-stage-name').value.trim();
+      const nextMult = parseFloat(document.getElementById('select-next-stage-mult').value) || 1;
+
+      gameState.completedStages.push({
+        stageNumber: gameState.stageNumber,
+        stageName: gameState.stageName,
+        multiplier: gameState.stageMultiplier
+      });
+
+      gameState.teams.forEach((team) => {
+        team.stageHistory.push({
+          stageNumber: gameState.stageNumber,
+          stageName: gameState.stageName,
+          score: team.stageScore
+        });
+        team.stageScore = 0;
+      });
+
+      gameState.stageNumber += 1;
+      gameState.stageName = nextNameInput || `Этап ${gameState.stageNumber}`;
+      gameState.stageMultiplier = nextMult;
+      gameState.round = 1;
+      gameState.activeTeamIndex = 0;
+
+      stageSummaryModal.classList.add('hidden');
+      playSound('win');
+      setStage('darts');
+      showToast(`Начался «${gameState.stageName}» (множитель ${gameState.stageMultiplier}×)! Все общие очки команд сохранены.`, 'success');
+    });
+
+    const scoreboardModal = document.getElementById('scoreboard-modal');
+
+    function openFullScoreboardModal() {
+      const thead = document.getElementById('full-scoreboard-head');
+      const tbody = document.getElementById('full-scoreboard-body');
+
+      let headHtml = `
+        <tr class="bg-[#021022] text-xs uppercase tracking-wider text-sky-300 border-b border-sky-400/20">
+          <th class="py-3 px-4">Команда</th>
+      `;
+      gameState.completedStages.forEach((st) => {
+        headHtml += `<th class="py-3 px-3 text-right">${escapeHtml(st.stageName)}</th>`;
+      });
+      headHtml += `
+          <th class="py-3 px-3 text-right text-teal-300">${escapeHtml(gameState.stageName)} (тек.)</th>
+          <th class="py-3 px-4 text-right text-amber-300">Итого</th>
+        </tr>
+      `;
+      thead.innerHTML = headHtml;
+
+      const sorted = [...gameState.teams].sort((a, b) => b.totalScore - a.totalScore);
+      tbody.innerHTML = '';
+
+      sorted.forEach((team, idx) => {
+        let rowHtml = `<td class="py-3 px-4 font-bold text-white">${idx === 0 ? '👑 ' : ''}${escapeHtml(team.name)}</td>`;
+        gameState.completedStages.forEach((st, sIdx) => {
+          const histEntry = team.stageHistory[sIdx];
+          const val = histEntry ? histEntry.score : 0;
+          rowHtml += `<td class="py-3 px-3 text-right text-sky-200">${val}</td>`;
+        });
+        rowHtml += `
+          <td class="py-3 px-3 text-right font-bold text-teal-300">${team.stageScore}</td>
+          <td class="py-3 px-4 text-right font-extrabold text-amber-400 text-base">${team.totalScore}</td>
+        `;
+        const tr = document.createElement('tr');
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+      });
+
+      scoreboardModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-open-scoreboard').addEventListener('click', openFullScoreboardModal);
+    document.getElementById('btn-close-scoreboard').addEventListener('click', () => scoreboardModal.classList.add('hidden'));
+    document.getElementById('btn-done-scoreboard').addEventListener('click', () => scoreboardModal.classList.add('hidden'));
+
+    document.getElementById('btn-reset-game').addEventListener('click', () => {
+      openConfirmModal(
+        'Сбросить всю игру и этапы?',
+        'Очки всех команд по всем этапам будут обнулены, игра вернётся к Этапу 1 (Ход 1). Названия команд, темы и вопросы сохранятся.',
+        () => {
+          gameState.stageNumber = 1;
+          gameState.stageName = 'Этап 1';
+          gameState.stageMultiplier = 1;
+          gameState.completedStages = [];
+          gameState.activeTeamIndex = 0;
+          gameState.round = 1;
+          gameState.currentRoundPoints = 0;
+          gameState.usedQuestionIds.clear();
+          gameState.teams.forEach((t) => {
+            t.stageScore = 0;
+            t.totalScore = 0;
+            t.stageHistory = [];
+          });
+          setStage('darts');
+          showToast('Турнир сброшен к Этапу 1.', 'info');
+        }
+      );
+    });
+
+    /* ================= Settings & Customization Modal ================= */
+    const settingsModal = document.getElementById('settings-modal');
+
+    function renderSettingsTeamsAndStages() {
+      document.getElementById('input-settings-stage-name').value = gameState.stageName;
+      document.getElementById('input-settings-turns-per-stage').value = config.turnsPerStage;
+      document.getElementById('select-settings-stage-mult').value = String(gameState.stageMultiplier);
+      document.getElementById('check-auto-rotate-team').checked = config.autoRotateTeam;
+
+      const listEl = document.getElementById('settings-teams-list');
+      listEl.innerHTML = '';
+
+      gameState.teams.forEach((team, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 bg-[#020e1d] border border-sky-400/20 rounded-xl flex flex-wrap items-center justify-between gap-3';
+
+        const leftWrap = document.createElement('div');
+        leftWrap.className = 'flex items-center gap-2 flex-1 min-w-[180px]';
+        leftWrap.innerHTML = `
+          <span class="w-3 h-3 rounded-full shrink-0" style="background:${TEAM_COLORS[idx % TEAM_COLORS.length]}"></span>
+          <input type="text" value="${escapeHtml(team.name)}" data-team-name-id="${team.id}" class="w-full px-2.5 py-1.5 bg-[#061d38] border border-sky-400/30 rounded-lg text-sm font-bold text-white focus:outline-none focus:border-teal-400">
+        `;
+
+        const scoresWrap = document.createElement('div');
+        scoresWrap.className = 'flex items-center gap-2 flex-wrap';
+        scoresWrap.innerHTML = `
+          <label class="text-[11px] text-teal-300 font-semibold flex items-center gap-1">
+            Этап:
+            <input type="number" value="${team.stageScore}" data-team-stage-score="${team.id}" class="w-20 px-2 py-1 bg-[#061d38] border border-sky-400/30 rounded-lg text-xs font-extrabold text-white">
+          </label>
+          <label class="text-[11px] text-amber-300 font-semibold flex items-center gap-1">
+            Всего:
+            <input type="number" value="${team.totalScore}" data-team-total-score="${team.id}" class="w-20 px-2 py-1 bg-[#061d38] border border-sky-400/30 rounded-lg text-xs font-extrabold text-white">
+          </label>
+        `;
+
+        if (gameState.teams.length > 1) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-400/30 rounded-lg text-xs font-bold cursor-pointer';
+          delBtn.textContent = 'Удалить';
+          delBtn.addEventListener('click', () => {
+            gameState.teams = gameState.teams.filter((t) => t.id !== team.id);
+            if (gameState.activeTeamIndex >= gameState.teams.length) {
+              gameState.activeTeamIndex = 0;
+            }
+            renderSettingsTeamsAndStages();
+            renderTeamsBoard();
+          });
+          scoresWrap.appendChild(delBtn);
+        }
+
+        row.appendChild(leftWrap);
+        row.appendChild(scoresWrap);
+        listEl.appendChild(row);
+      });
+
+      listEl.querySelectorAll('input[data-team-name-id]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          const t = gameState.teams.find((x) => x.id === inp.dataset.teamNameId);
+          if (t && inp.value.trim()) {
+            t.name = inp.value.trim();
+            renderTeamsBoard();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('input[data-team-stage-score]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const t = gameState.teams.find((x) => x.id === inp.dataset.teamStageScore);
+          const val = parseInt(inp.value, 10);
+          if (t && !isNaN(val)) {
+            const diff = val - t.stageScore;
+            t.stageScore = Math.max(0, val);
+            t.totalScore = Math.max(0, t.totalScore + diff);
+            renderSettingsTeamsAndStages();
+            renderTeamsBoard();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('input[data-team-total-score]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const t = gameState.teams.find((x) => x.id === inp.dataset.teamTotalScore);
+          const val = parseInt(inp.value, 10);
+          if (t && !isNaN(val)) {
+            t.totalScore = Math.max(0, val);
+            renderTeamsBoard();
+          }
+        });
+      });
+    }
+
+    document.getElementById('input-settings-stage-name').addEventListener('input', (e) => {
+      if (e.target.value.trim()) {
+        gameState.stageName = e.target.value.trim();
+        renderTeamsBoard();
+      }
+    });
+
+    document.getElementById('input-settings-turns-per-stage').addEventListener('change', (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v) && v >= 1) {
+        config.turnsPerStage = v;
+        saveConfig();
+        syncActiveTeamLabels();
+      }
+    });
+
+    document.getElementById('select-settings-stage-mult').addEventListener('change', (e) => {
+      gameState.stageMultiplier = parseFloat(e.target.value) || 1;
+      syncActiveTeamLabels();
+      if (gameState.currentStage === 'darts') renderDartsLegend();
+    });
+
+    document.getElementById('check-auto-rotate-team').addEventListener('change', (e) => {
+      config.autoRotateTeam = e.target.checked;
+      saveConfig();
+    });
+
+    document.getElementById('btn-settings-add-team').addEventListener('click', () => {
+      const inp = document.getElementById('input-settings-new-team');
+      addNewTeam(inp.value);
+      inp.value = '';
+      renderSettingsTeamsAndStages();
+    });
+
+    function populateDartSettingsInputs() {
+      document.getElementById('input-inner-bull').value = config.innerBullScore;
+      document.getElementById('input-outer-bull').value = config.outerBullScore;
+      document.getElementById('input-double-mult').value = config.doubleMultiplier;
+      document.getElementById('input-treble-mult').value = config.trebleMultiplier;
+      document.getElementById('select-crosshair-speed').value = config.crosshairSpeed;
+      document.getElementById('check-allow-rethrow').checked = config.allowRethrowOnMiss;
+
+      const grid = document.getElementById('settings-sectors-grid');
+      grid.innerHTML = '';
+      STANDARD_SECTOR_NUMBERS.forEach((clockNum, idx) => {
+        const cell = document.createElement('div');
+        cell.className = 'bg-[#020e1d] p-2.5 rounded-xl border border-sky-400/20';
+        cell.innerHTML = `
+          <label class="block text-[11px] font-bold text-sky-300 mb-1">Сектор #${clockNum}</label>
+          <input type="number" id="input-sector-${idx}" min="1" value="${config.dartSectors[idx]}" class="w-full px-2 py-1 bg-[#061d38] border border-sky-400/30 rounded-lg text-xs font-extrabold text-white focus:outline-none focus:border-teal-400">
+        `;
+        grid.appendChild(cell);
+      });
+    }
+
+    document.getElementById('btn-preset-zakovat').addEventListener('click', () => {
+      config.dartSectors = STANDARD_SECTOR_NUMBERS.map((n) => n * 10);
+      config.innerBullScore = 500;
+      config.outerBullScore = 250;
+      populateDartSettingsInputs();
+      showToast('Применен пресет шкалы Заковат (10×). Нажмите "Сохранить".', 'success');
+    });
+
+    document.getElementById('btn-preset-classic').addEventListener('click', () => {
+      config.dartSectors = STANDARD_SECTOR_NUMBERS.map((n) => n);
+      config.innerBullScore = 50;
+      config.outerBullScore = 25;
+      populateDartSettingsInputs();
+      showToast('Применен классический пресет дартса (1×). Нажмите "Сохранить".', 'success');
+    });
+
+    document.getElementById('btn-save-darts').addEventListener('click', () => {
+      const ib = parseInt(document.getElementById('input-inner-bull').value, 10);
+      const ob = parseInt(document.getElementById('input-outer-bull').value, 10);
+      const dm = parseInt(document.getElementById('input-double-mult').value, 10);
+      const tm = parseInt(document.getElementById('input-treble-mult').value, 10);
+
+      if (!isNaN(ib)) config.innerBullScore = ib;
+      if (!isNaN(ob)) config.outerBullScore = ob;
+      if (!isNaN(dm)) config.doubleMultiplier = dm;
+      if (!isNaN(tm)) config.trebleMultiplier = tm;
+
+      config.crosshairSpeed = document.getElementById('select-crosshair-speed').value;
+      config.allowRethrowOnMiss = document.getElementById('check-allow-rethrow').checked;
+
+      const newSectors = [];
+      for (let i = 0; i < 20; i++) {
+        const val = parseInt(document.getElementById(`input-sector-${i}`).value, 10);
+        newSectors.push(isNaN(val) ? STANDARD_SECTOR_NUMBERS[i] : val);
+      }
+      config.dartSectors = newSectors;
+
+      saveConfig();
+      if (gameState.currentStage === 'darts') renderDartsLegend();
+      showToast('Настройки дартса успешно сохранены!', 'success');
+    });
+
+    function renderSettingsThemesAndQuestions() {
+      const listEl = document.getElementById('settings-theme-list');
+      listEl.innerHTML = '';
+
+      config.themes.forEach((theme) => {
+        const isSel = theme.id === selectedSettingsThemeId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 border transition cursor-pointer ${
+          isSel
+            ? 'bg-gradient-to-r from-sky-500 to-teal-500 text-slate-950 border-teal-300 shadow-md'
+            : 'bg-[#020e1d] text-sky-200 border-sky-400/30 hover:border-sky-400'
+        }`;
+        btn.innerHTML = `
+          <span class="w-3 h-3 rounded-full shrink-0" style="background:${theme.color}"></span>
+          <span>${escapeHtml(theme.name)}</span>
+          <span class="text-[10px] opacity-75">(${theme.questions.length})</span>
+        `;
+        btn.addEventListener('click', () => {
+          selectedSettingsThemeId = theme.id;
+          renderSettingsThemesAndQuestions();
+        });
+        listEl.appendChild(btn);
+      });
+
+      const currentTheme = config.themes.find((t) => t.id === selectedSettingsThemeId) || config.themes[0];
+      if (!currentTheme) return;
+
+      document.getElementById('editor-selected-theme-name').textContent = currentTheme.name;
+      document.getElementById('editor-theme-color').value = currentTheme.color || '#0ea5e9';
+      document.getElementById('editor-question-count').textContent = `${currentTheme.questions.length} вопросов`;
+
+      const qListEl = document.getElementById('settings-question-list');
+      qListEl.innerHTML = '';
+
+      currentTheme.questions.forEach((qObj, qIdx) => {
+        const card = document.createElement('div');
+        card.className = 'p-3 bg-[#020e1d] border border-sky-400/20 rounded-xl flex items-start justify-between gap-3';
+        card.innerHTML = `
+          <div class="space-y-1 flex-1 min-w-0">
+            <p class="text-xs font-bold text-white">#${qIdx + 1} — ${escapeHtml(qObj.q)}</p>
+            <p class="text-[11px] text-teal-300 font-semibold">Ответ: ${escapeHtml(qObj.a)}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" class="px-2 py-1 bg-sky-950 hover:bg-sky-900 text-sky-300 border border-sky-400/30 rounded-lg text-xs cursor-pointer" data-edit-qid="${qObj.id}">Изменить</button>
+            <button type="button" class="px-2 py-1 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-400/30 rounded-lg text-xs cursor-pointer" data-del-qid="${qObj.id}">Удалить</button>
+          </div>
+        `;
+        qListEl.appendChild(card);
+      });
+
+      qListEl.querySelectorAll('button[data-edit-qid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qId = btn.dataset.editqid;
+          const found = currentTheme.questions.find((x) => x.id === qId);
+          if (found) {
+            document.getElementById('editing-question-id').value = found.id;
+            document.getElementById('input-new-question').value = found.q;
+            document.getElementById('input-new-answer').value = found.a;
+            document.getElementById('btn-cancel-edit-question').classList.remove('hidden');
+          }
+        });
+      });
+
+      qListEl.querySelectorAll('button[data-del-qid]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const qId = btn.dataset.delqid;
+          currentTheme.questions = currentTheme.questions.filter((x) => x.id !== qId);
+          saveConfig();
+          renderSettingsThemesAndQuestions();
+          showToast('Вопрос удален.', 'info');
+        });
+      });
+    }
+
+    document.getElementById('editor-theme-color').addEventListener('input', (e) => {
+      const currentTheme = config.themes.find((t) => t.id === selectedSettingsThemeId);
+      if (currentTheme) {
+        currentTheme.color = e.target.value;
+        saveConfig();
+        renderSettingsThemesAndQuestions();
+      }
+    });
+
+    document.getElementById('btn-add-theme').addEventListener('click', () => {
+      const nameInp = document.getElementById('input-new-theme');
+      const colorInp = document.getElementById('input-new-theme-color');
+      const name = nameInp.value.trim();
+      if (!name) {
+        showToast('Введите название новой темы!', 'error');
+        return;
+      }
+      const newTheme = {
+        id: 'theme-' + Date.now(),
+        name,
+        color: colorInp.value,
+        questions: []
+      };
+      config.themes.push(newTheme);
+      saveConfig();
+      selectedSettingsThemeId = newTheme.id;
+      nameInp.value = '';
+      renderSettingsThemesAndQuestions();
+      showToast(`Тема «${name}» добавлена!`, 'success');
+    });
+
+    document.getElementById('btn-add-question').addEventListener('click', () => {
+      const currentTheme = config.themes.find((t) => t.id === selectedSettingsThemeId);
+      if (!currentTheme) return;
+
+      const editingId = document.getElementById('editing-question-id').value;
+      const qText = document.getElementById('input-new-question').value.trim();
+      const aText = document.getElementById('input-new-answer').value.trim();
+
+      if (!qText || !aText) {
+        showToast('Заполните текст вопроса и правильный ответ!', 'error');
+        return;
+      }
+
+      if (editingId) {
+        const qObj = currentTheme.questions.find((x) => x.id === editingId);
+        if (qObj) {
+          qObj.q = qText;
+          qObj.a = aText;
+        }
+        document.getElementById('editing-question-id').value = '';
+        document.getElementById('btn-cancel-edit-question').classList.add('hidden');
+        showToast('Вопрос успешно обновлен!', 'success');
+      } else {
+        currentTheme.questions.push({
+          id: 'q-' + Date.now(),
+          q: qText,
+          a: aText
+        });
+        showToast('Новый вопрос добавлен в тему!', 'success');
+      }
+
+      document.getElementById('input-new-question').value = '';
+      document.getElementById('input-new-answer').value = '';
+      saveConfig();
+      renderSettingsThemesAndQuestions();
+    });
+
+    document.getElementById('btn-cancel-edit-question').addEventListener('click', () => {
+      document.getElementById('editing-question-id').value = '';
+      document.getElementById('input-new-question').value = '';
+      document.getElementById('input-new-answer').value = '';
+      document.getElementById('btn-cancel-edit-question').classList.add('hidden');
+    });
+
+    document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+      openConfirmModal(
+        'Сбросить все настройки по умолчанию?',
+        'Будут восстановлены стандартные сектора дартса, темы и вопросы Заковат.',
+        () => {
+          config = structuredClone(DEFAULT_CONFIG);
+          saveConfig();
+          updateSoundIcons();
+          selectedSettingsThemeId = config.themes[0].id;
+          openSettingsModal();
+          showToast('Все настройки восстановлены по умолчанию.', 'success');
+        }
+      );
+    });
+
+    function openSettingsModal() {
+      renderSettingsTeamsAndStages();
+      populateDartSettingsInputs();
+
+      if (!config.themes.some((t) => t.id === selectedSettingsThemeId)) {
+        selectedSettingsThemeId = config.themes[0]?.id || null;
+      }
+
+      renderSettingsThemesAndQuestions();
+      settingsModal.classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      settingsModal.classList.add('hidden');
+      renderTeamsBoard();
+      if (gameState.currentStage === 'darts') {
+        renderDartsLegend();
+        drawDartboard();
+      } else if (gameState.currentStage === 'wheel') {
+        drawWheel();
+      }
+    }
+
+    document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+    document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+    document.getElementById('btn-done-settings').addEventListener('click', closeSettingsModal);
+
+    const tabBtnTeams = document.getElementById('tab-btn-teams');
+    const tabBtnDarts = document.getElementById('tab-btn-darts');
+    const tabBtnThemes = document.getElementById('tab-btn-themes');
+    const tabPanelTeams = document.getElementById('tab-panel-teams');
+    const tabPanelDarts = document.getElementById('tab-panel-darts');
+    const tabPanelThemes = document.getElementById('tab-panel-themes');
+
+    function activateSettingsTab(tabName) {
+      const activeTabCls = 'py-3 text-sm font-bold border-b-2 border-teal-400 text-teal-300 whitespace-nowrap cursor-pointer';
+      const inactiveTabCls = 'py-3 text-sm font-bold border-b-2 border-transparent text-sky-300/60 hover:text-sky-100 whitespace-nowrap cursor-pointer';
+
+      tabBtnTeams.className = tabName === 'teams' ? activeTabCls : inactiveTabCls;
+      tabBtnDarts.className = tabName === 'darts' ? activeTabCls : inactiveTabCls;
+      tabBtnThemes.className = tabName === 'themes' ? activeTabCls : inactiveTabCls;
+
+      tabPanelTeams.classList.toggle('hidden', tabName !== 'teams');
+      tabPanelDarts.classList.toggle('hidden', tabName !== 'darts');
+      tabPanelThemes.classList.toggle('hidden', tabName !== 'themes');
+    }
+
+    tabBtnTeams.addEventListener('click', () => activateSettingsTab('teams'));
+    tabBtnDarts.addEventListener('click', () => activateSettingsTab('darts'));
+    tabBtnThemes.addEventListener('click', () => activateSettingsTab('themes'));
+
+    /* ================= Window Load Initialization ================= */
+    window.onload = function () {
+      updateSoundIcons();
+      renderTeamsBoard();
+      setStage('darts');
+    };
+
+    window.addEventListener('resize', () => {
+      if (gameState.currentStage === 'darts') {
+        resizeCanvas(dartsCanvas);
+        drawDartboard();
+      } else if (gameState.currentStage === 'wheel') {
+        resizeCanvas(wheelCanvas);
+        drawWheel();
+      }
+    });
+  </script>
+</body>
+</html>
